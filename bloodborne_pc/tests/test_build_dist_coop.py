@@ -35,3 +35,28 @@ def test_package_sh_stops_without_coop_server():
     assert 'BB_PACKAGE_NO_COOP_SERVER' in block and 'exit 1' in block
     if real_bash():
         assert subprocess.run([real_bash(), '-n', str(PACKAGE_SH)], capture_output=True).returncode == 0
+
+
+BBSC_FIX = Path(__file__).parents[1]/'packaging/windows/bbsc'
+
+
+def test_package_sh_ships_the_bbsc_fix():
+    # The launcher puts bin/bbsc/bbsc.dll over BBSC's own before every co-op launch
+    # (bbport_coop.apply_bbsc_fix): a package without it leaves guests on BBSC 0.0.2's
+    # never-closing loading screen after a boss wipe.
+    text = PACKAGE_SH.read_text(encoding='utf-8')
+    assert 'packaging/windows/bbsc/bbsc.dll' in text
+    block = text[text.index('packaging/windows/bbsc/bbsc.dll'):]
+    assert '"$dest/bin/bbsc/"' in block[:400]
+
+
+def test_the_vendored_bbsc_fix_is_the_build_its_readme_names():
+    import hashlib
+    import re
+    dll = (BBSC_FIX/'bbsc.dll').read_bytes()
+    assert dll[:2] == b'MZ'
+    readme = (BBSC_FIX/'README.md').read_text(encoding='utf-8')
+    named = re.search(r'SHA-256 `([0-9a-f]{64})`', readme)
+    assert named and named.group(1) == hashlib.sha256(dll).hexdigest()
+    patches = sorted(BBSC_FIX.glob('*.patch'))
+    assert patches and all(p.name in readme for p in patches)

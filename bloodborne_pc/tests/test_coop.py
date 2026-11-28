@@ -85,6 +85,71 @@ class CoopTests(unittest.TestCase):
                          'http://100.64.0.10:31315')
         self.assertNotIn('BBSC_SAVE_DIR', env)  # no saves yet: BBSC finds none either way
 
+    def _bbsc_dll(self, data):
+        """BBSC's own bbsc.dll where its BBport package puts it (bbsc-launch.exe loads it)."""
+        dll = coop.package_dir('client') / 'bbsc' / 'bbsc.dll'
+        dll.parent.mkdir(parents=True, exist_ok=True)
+        dll.write_bytes(data)
+        return dll
+
+    def _port_fix(self, data):
+        fix = Path(self.folder.name) / 'bbport-windows' / 'bin' / 'bbsc' / 'bbsc.dll'
+        fix.parent.mkdir(parents=True, exist_ok=True)
+        fix.write_bytes(data)
+        return fix
+
+    def test_the_ports_fixed_bbsc_dll_replaces_bbscs_own_and_keeps_it(self):
+        # BBSC 0.0.2 left a guest behind a "Bloodborne" loading screen after a boss wipe; this
+        # port ships a fixed bbsc.dll and puts it where bbsc-launch.exe loads it from.
+        dll = self._bbsc_dll(b'MZ bbsc 0.0.2')
+        fix = self._port_fix(b'MZ bbsc 0.0.2 + guest loading screen fix')
+        with mock.patch.object(coop, 'bundled_bbsc_fix', return_value=fix):
+            self.assertEqual(coop.apply_bbsc_fix(), 'installed')
+            self.assertEqual(dll.read_bytes(), fix.read_bytes())
+            backup = dll.with_name(coop.BBSC_FIX_BACKUP)
+            self.assertEqual(backup.read_bytes(), b'MZ bbsc 0.0.2')
+            self.assertEqual(coop.apply_bbsc_fix(), 'current')
+            self.assertEqual(backup.read_bytes(), b'MZ bbsc 0.0.2')
+
+    def test_a_new_bbsc_download_gets_the_fix_again_and_the_first_backup_stays(self):
+        dll = self._bbsc_dll(b'MZ bbsc 0.0.2')
+        fix = self._port_fix(b'MZ fixed')
+        with mock.patch.object(coop, 'bundled_bbsc_fix', return_value=fix):
+            coop.apply_bbsc_fix()
+            dll.write_bytes(b'MZ bbsc 0.0.2, downloaded again')  # download() unpacks BBSC's own
+            self.assertEqual(coop.apply_bbsc_fix(), 'installed')
+            self.assertEqual(dll.read_bytes(), b'MZ fixed')
+            self.assertEqual(dll.with_name(coop.BBSC_FIX_BACKUP).read_bytes(), b'MZ bbsc 0.0.2')
+
+    def test_without_the_fix_or_without_bbsc_nothing_is_touched(self):
+        dll = self._bbsc_dll(b'MZ bbsc 0.0.2')
+        with mock.patch.object(coop, 'bundled_bbsc_fix', return_value=None):
+            self.assertEqual(coop.apply_bbsc_fix(), 'no fix')
+        self.assertEqual(dll.read_bytes(), b'MZ bbsc 0.0.2')
+        self.assertFalse(dll.with_name(coop.BBSC_FIX_BACKUP).exists())
+        dll.unlink()
+        with mock.patch.object(coop, 'bundled_bbsc_fix', return_value=self._port_fix(b'MZ fixed')):
+            self.assertEqual(coop.apply_bbsc_fix(), 'no bbsc')
+        self.assertFalse(dll.exists())
+
+    def test_every_co_op_launch_puts_the_fix_in_place(self):
+        dll = self._bbsc_dll(b'MZ bbsc 0.0.2')
+        port = Path(self.folder.name) / 'bbport-windows'
+        fix = self._port_fix(b'MZ fixed')
+        with mock.patch.object(coop, 'bundled_bbsc_fix', return_value=fix):
+            coop.co_op_environment({}, '100.64.0.10', 'hunter', 'secret', port / 'bin' / 'bb-probe.exe')
+        self.assertEqual(dll.read_bytes(), b'MZ fixed')
+
+    def test_the_fix_is_found_in_the_package_and_in_the_source_tree(self):
+        package = Path(self.folder.name) / 'bbport-windows'
+        fix = self._port_fix(b'MZ fixed')
+        with mock.patch.object(coop, 'PORT_DIR', package):
+            self.assertEqual(coop.bundled_bbsc_fix(), fix)
+        source = Path(__file__).resolve().parents[1]
+        with mock.patch.object(coop, 'PORT_DIR', source):
+            self.assertEqual(coop.bundled_bbsc_fix(),
+                             source / 'packaging' / 'windows' / 'bbsc' / 'bbsc.dll')
+
     def test_bbsc_is_told_where_the_saves_are(self):
         # BBSC gives its co-op kit (Hunt Bell, Kin Bell) only after backing up the save it finds.
         user = Path(self.folder.name) / 'saves'

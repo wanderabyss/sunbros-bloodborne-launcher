@@ -1,0 +1,382 @@
+From c7d744e8139165e2b8a032f1007e90a79288756f Mon Sep 17 00:00:00 2001
+From: Claude <6515973+wanderabyss@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 01:33:56 +0530
+Subject: [PATCH] Loading screen: close a shown screen the game's way after a
+ guest's wipe
+
+After a boss wipe in co-op the guest came back alive in the host's world
+but stayed behind the "Bloodborne" loading screen until the host used a
+Silencing Blank. Two places in the guest's wipe sequence could leave the
+screen up with nobody closing it:
+
+- The load cover asked for the screen with one open call, which never
+  reports it shown, so it never counted the screen as its own: a wipe
+  cover took its own request for a running load, ran to its 75 s limit,
+  and closed nothing at its end.
+- The death curtain wrote 0 to a screen a load or the load cover had up
+  (only its own open call or a 4 counted as shown), and a 0 written
+  while shown leaves the screen up for good (2026-10-19).
+
+Now the curtain and the cover share one rule (core/bbsc_loading_rules.h):
+a screen that showed since it was last idle is closed the game's way,
+one that never showed is treated as before (the host's respawn and
+every join end as in 0.0.2). The cover owns each request it makes, a
+wipe cover no longer asks again, the curtain asks only while the screen
+is idle or already asked for, and both decisions log the state.
+
+HYPOTHESIS until a guest's log shows it: the guest log of the night was
+not available. Test: mod/tests/test_bbsc_loading_rules.cpp.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ emulator/CMakeLists.txt                       |  1 +
+ .../mod/tests/test_bbsc_loading_rules.cpp     | 78 ++++++++++++++++
+ emulator/src/core/bbsc_loading_rules.h        | 65 ++++++++++++++
+ emulator/src/core/bloodborne_re.cpp           | 88 ++++++++++++++-----
+ 4 files changed, 210 insertions(+), 22 deletions(-)
+ create mode 100644 emulator/mod/tests/test_bbsc_loading_rules.cpp
+ create mode 100644 emulator/src/core/bbsc_loading_rules.h
+
+diff --git a/emulator/CMakeLists.txt b/emulator/CMakeLists.txt
+index a5d1ebf..6ea068e 100644
+--- a/emulator/CMakeLists.txt
++++ b/emulator/CMakeLists.txt
+@@ -963,6 +963,7 @@ if (ARCHITECTURE STREQUAL "x86_64")
+              mod/bbsc_discord.cpp
+              src/core/bbsc_cinematic.cpp
+              src/core/bbsc_cinematic.h
++             src/core/bbsc_loading_rules.h
+              src/core/bbsc_persistence.h
+              src/core/bbsc_memscan.cpp
+              src/core/bbsc_memscan.h
+diff --git a/emulator/mod/tests/test_bbsc_loading_rules.cpp b/emulator/mod/tests/test_bbsc_loading_rules.cpp
+new file mode 100644
+index 0000000..ba7167d
+--- /dev/null
++++ b/emulator/mod/tests/test_bbsc_loading_rules.cpp
+@@ -0,0 +1,78 @@
++// SPDX-FileCopyrightText: Copyright 2026 CLS_AMG
++// SPDX-License-Identifier: GPL-2.0-or-later
++//
++// How BBSC ends a loading screen it asked for (core/bbsc_loading_rules.h). Build and run:
++//   clang++ -std=c++20 -I ../../src test_bbsc_loading_rules.cpp -o test_bbsc_loading_rules.exe
++//   ./test_bbsc_loading_rules.exe
++//
++// MenuMan+0x804: 0 idle, 1 asked, 2 shown, 3 close asked, 4 closing. Only the menu script writes
++// 2 and 4. The states below are what the death curtain or the load cover reads, one per game tick.
++#include <cstdio>
++#include <initializer_list>
++
++#include "core/bbsc_loading_rules.h"
++
++namespace {
++using Core::Bbsc::LoadingClose;
++int failures = 0;
++
++// Feeds the states to a watch the way the curtain does every tick, then asks the rule.
++LoadingClose After(std::initializer_list<int> states, bool opened = false) {
++    Core::Bbsc::LoadingScreenWatch watch;
++    int last = 0;
++    for (const int state : states) {
++        watch.Observe(state);
++        last = state;
++    }
++    return Core::Bbsc::LoadingCloseFor(opened, watch.seen_shown, last);
++}
++
++void Expect(std::initializer_list<int> states, bool opened, LoadingClose want, const char* why) {
++    if (After(states, opened) != want) {
++        std::printf("FAIL %s\n", why);
++        ++failures;
++    }
++}
++} // namespace
++
++int main() {
++    using enum LoadingClose;
++    // The host's respawn in place (15 of 15 curtains in the host's logs, 2026-11): the screen never
++    // shows; the curtain's open and close calls leave 1 or 3. Writing 0 is the way back, as before.
++    Expect({1, 1, 1}, false, ForceIdle, "host: asked, never shown");
++    Expect({1, 1, 3, 3}, false, ForceIdle, "host: close asked on a screen that never showed");
++    Expect({0}, false, ForceIdle, "already idle");
++    Expect({5}, false, ForceIdle, "not a state of the handshake: as before");
++    // A guest's wipe reload: the reload or the load cover had the screen up while BBSC's own open
++    // call never reported it. A 0 written then leaves the "Bloodborne" screen up for good
++    // (2026-10-19), with the guest playing on behind it (co-op 2026-11-28).
++    Expect({2, 2, 3}, false, KeepClosing, "guest: shown, then close asked");
++    Expect({1, 2, 3, 3}, false, KeepClosing, "guest: asked, shown, close asked");
++    Expect({2}, false, KeepClosing, "shown now");
++    Expect({4}, false, KeepClosing, "the script is taking it down");
++    // Shown, then back to idle, then a new request that never showed: only the new one counts
++    // (a cross-map join's two loads; the reload closing its own screen during the curtain).
++    Expect({2, 4, 0, 1, 3}, false, ForceIdle, "an earlier screen closed; the new one never showed");
++    Expect({2, 4, 0, 1}, false, ForceIdle, "an earlier screen closed; asked again");
++    Expect({2, 4, 0, 1, 2}, false, KeepClosing, "an earlier screen closed; the new one showed");
++    // The open call reported it up: always the game's way.
++    Expect({1, 1}, true, KeepClosing, "opened by BBSC");
++    Expect({0}, true, KeepClosing, "opened by BBSC, idle now");
++    // BBSC asks for the screen only while nobody else has it up or is closing it.
++    for (const int state : {0, 1}) {
++        if (!Core::Bbsc::LoadingMayAsk(state)) {
++            std::printf("FAIL may ask at state %d\n", state);
++            ++failures;
++        }
++    }
++    for (const int state : {2, 3, 4}) {
++        if (Core::Bbsc::LoadingMayAsk(state)) {
++            std::printf("FAIL must not ask at state %d\n", state);
++            ++failures;
++        }
++    }
++    if (failures == 0) {
++        std::printf("ok: loading screen close rule\n");
++    }
++    return failures == 0 ? 0 : 1;
++}
+diff --git a/emulator/src/core/bbsc_loading_rules.h b/emulator/src/core/bbsc_loading_rules.h
+new file mode 100644
+index 0000000..1c53222
+--- /dev/null
++++ b/emulator/src/core/bbsc_loading_rules.h
+@@ -0,0 +1,65 @@
++// SPDX-FileCopyrightText: Copyright 2026 CLS_AMG
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++// BBSC: how a loading screen BBSC asked for is ended. No game memory here, so it is tested on
++// its own (mod/tests/test_bbsc_loading_rules.cpp). Shared by the emulator and the mod DLL.
++//
++// MenuMan+0x804 is a handshake with the NowLoading menu script: 0 idle, 1 asked, 2 shown, 3 close
++// asked, 4 closing. From the source's own notes (not disassembled): the open call 0x0176D380 asks
++// (1) and reports true once the script shows it; the close call 0x0176D3C0 asks to close (3) and
++// reports true once back at 0; only the script writes 2 and 4 and takes a shown screen back to 0.
++// A 0 written while the screen is shown leaves it up for good (2026-10-19, see
++// KeepClosingBbscLoadingScreen).
++
++#pragma once
++
++namespace Core::Bbsc {
++
++enum class LoadingClose {
++    KeepClosing, // close it the game's way (0x0176D3C0) until it reports 0
++    ForceIdle,   // write 0 (0x0176D320): only for a screen that never showed
++};
++
++constexpr bool LoadingStateShown(int state) {
++    return state == 2 || state == 4; // only the menu script writes these
++}
++
++// Whether BBSC may call the open function now: only while the screen is idle or already asked
++// for. HYPOTHESIS (not disassembled): on a screen someone else shows or closes, the open call
++// would write 1 over the script's state, the same kind of write as the 0 that sticks it.
++constexpr bool LoadingMayAsk(int state) {
++    return state == 0 || state == 1;
++}
++
++// Whether the screen showed since it was last idle. Fed the state once a game tick; a 0 means the
++// screen BBSC saw is gone, and the next request starts over.
++struct LoadingScreenWatch {
++    bool seen_shown = false;
++    constexpr void Observe(int state) {
++        if (state == 0) {
++            seen_shown = false;
++        } else if (LoadingStateShown(state)) {
++            seen_shown = true;
++        }
++    }
++};
++
++// `opened` = BBSC's own open call reported the screen up; `seen_shown` = it showed since it was
++// last idle (LoadingScreenWatch); `state` = MenuMan+0x804 now.
++// Up to 0.0.2 only `opened` and a 4 counted: a screen a load or the load cover had up (2), or one
++// shown and then asked to close (3), was set to 0. HYPOTHESIS (co-op 2026-11-28, no guest log
++// yet): that is the "Bloodborne" screen that stayed up after a boss wipe while the guest played.
++// A screen that never showed keeps the 0 it always got (every host curtain in the logs: 1 or 3).
++constexpr LoadingClose LoadingCloseFor(bool opened, bool seen_shown, int state) {
++    return opened || seen_shown || LoadingStateShown(state) ? LoadingClose::KeepClosing
++                                                            : LoadingClose::ForceIdle;
++}
++
++static_assert(LoadingCloseFor(false, false, 1) == LoadingClose::ForceIdle);
++static_assert(LoadingCloseFor(false, false, 3) == LoadingClose::ForceIdle);
++static_assert(LoadingCloseFor(false, true, 3) == LoadingClose::KeepClosing);
++static_assert(LoadingCloseFor(false, false, 2) == LoadingClose::KeepClosing);
++static_assert(LoadingCloseFor(true, false, 1) == LoadingClose::KeepClosing);
++static_assert(LoadingMayAsk(1) && !LoadingMayAsk(2) && !LoadingMayAsk(3));
++
++} // namespace Core::Bbsc
+diff --git a/emulator/src/core/bloodborne_re.cpp b/emulator/src/core/bloodborne_re.cpp
+index 6c278c3..fe3896d 100644
+--- a/emulator/src/core/bloodborne_re.cpp
++++ b/emulator/src/core/bloodborne_re.cpp
+@@ -38,6 +38,7 @@
+ #include "common/memory_patcher.h"
+ #include "common/path_util.h"
+ #include "common/singleton.h"
++#include "core/bbsc_loading_rules.h"
+ #include "core/bbsc_memscan.h"
+ #include "core/bbsc_persistence.h"
+ #include "core/bbsc_cinematic.h"
+@@ -6951,6 +6952,8 @@ struct BbscCurtainState {
+     s64 step_ms = 0;
+     std::string why;
+     bool shown = false;
++    // The screen showed since it was last idle (a load or the load cover had it up).
++    Core::Bbsc::LoadingScreenWatch watch;
+     const char16_t* notice = nullptr; // the respawn line, shown once the screen is back
+     std::string_view notice_what;
+ };
+@@ -7087,7 +7090,13 @@ constexpr float BbscLoadCoverFadeOutS = 0.5f;
+ struct BbscLoadCoverState {
+     bool active = false;
+     bool game_screen_seen = false; // the game's own loading screen has shown during this cover
+-    bool own_screen = false;       // BBSC opened the loading screen (between / after the loads)
++    // BBSC asked for the loading screen (between / after the loads). Until 2026-11-28 this was
++    // only set when the open call reported it shown, which one call never does (state 1, the
++    // stage flow calls it every frame), so a wipe cover counted its own request as a load running
++    // and ran to its time limit, and its end never closed a screen that had come up since.
++    bool own_screen = false;
++    bool opened = false;                  // the open call reported this request up
++    Core::Bbsc::LoadingScreenWatch watch; // this request showed (a load in between may show it)
+     s64 started_ms = 0;
+     s64 load_over_ms = 0;          // the game's loading screen closed and no load is running
+     s64 no_session_since_ms = 0;
+@@ -7124,8 +7133,22 @@ void EndBbscLoadCover(std::string_view how) {
+     }
+     if (bbsc_load_cover.own_screen) {
+         bbsc_load_cover.own_screen = false;
+-        // own_screen = the screen showed: never 0 while shown (see KeepClosingBbscLoadingScreen).
+-        KeepClosingBbscLoadingScreen("load cover");
++        const s32 state = BbscLoadingScreenState();
++        const u64 g = GetGlobalState();
++        const bool load_running = ReadablePointer(g, 0x10) && ReadValue<u8>(g, 0x08) != 0;
++        const bool curtain = BbscCurtainActive();
++        LOG_INFO(Debug, "BBSC load cover: ending with the loading screen it asked for at state {} "
++                        "(opened {}, seen shown {}, load running {}, death curtain {})",
++                 state, bbsc_load_cover.opened, bbsc_load_cover.watch.seen_shown, load_running,
++                 curtain);
++        // A screen that showed is closed the game's way: never 0 while shown (see
++        // KeepClosingBbscLoadingScreen). One that never showed is left as before; a running load
++        // or a death curtain owns the screen it has up.
++        const auto close = Core::Bbsc::LoadingCloseFor(bbsc_load_cover.opened,
++                                                       bbsc_load_cover.watch.seen_shown, state);
++        if (!load_running && !curtain && close == Core::Bbsc::LoadingClose::KeepClosing) {
++            KeepClosingBbscLoadingScreen("load cover");
++        }
+     }
+     if (!BbscCurtainActive()) { // a death curtain brings the screen back itself
+         BbscFadeTo(0.0f, BbscCurtainFadeInS);
+@@ -7187,7 +7210,11 @@ void TickBbscLoadCover() {
+     // guest is placed).
+     if (const u64 menu = ReadValue<u64>(image_base + MenuManPointerOffset, 0);
+         ReadablePointer(menu, 0x810)) {
+-        if (ReadValue<s32>(menu, 0x804) != 0) {
++        const s32 screen = ReadValue<s32>(menu, 0x804);
++        if (bbsc_load_cover.own_screen) {
++            bbsc_load_cover.watch.Observe(screen);
++        }
++        if (screen != 0) {
+             if (!bbsc_load_cover.game_screen_seen) {
+                 bbsc_load_cover.game_screen_seen = true;
+                 LOG_INFO(Debug, "BBSC load cover: the game's loading screen is up (kind {})",
+@@ -7197,22 +7224,26 @@ void TickBbscLoadCover() {
+         }
+         if (!bbsc_load_cover.game_screen_seen) {
+             WriteValue<s32>(menu, 0x808, 2);
+-        } else if (!BbscCurtainActive()) {
++        } else if (!BbscCurtainActive() && bbsc_load_cover.why != "wipe") {
+             // 2026-10-05 (tester): "it shows me pop in for a second and then it shows me the load
+             // screen and then it shows me" - between the summon load and the join's second reload
+             // (and after a load, until the guest is placed) the black plate did not hide the map.
+             // The game's loading screen closed with its load, so BBSC opens it again (the death
+             // curtain's kind) and keeps it up until EndBbscLoadCover; a load in between runs its
+             // own on top. HYPOTHESIS until a test shows no pop-in.
++            // Not for a wipe cover (2026-11-28): the wipe reload already puts the guest beside the
++            // host and the death curtain revives it, so there is no placement to hide, and a
++            // request asked for after the curtain was left with nobody to close it.
+             bbsc_loading_close_ms = 0; // the cover owns the loading screen now
+-            if (BbscLoadingScreen(true)) {
+-                if (!bbsc_load_cover.own_screen) {
+-                    LOG_INFO(Debug, "BBSC load cover: loading screen kept up until the guest is "
+-                                    "placed ({})",
+-                             bbsc_load_cover.why);
+-                }
+-                bbsc_load_cover.own_screen = true;
++            const bool opened = BbscLoadingScreen(true);
++            if (!bbsc_load_cover.own_screen) {
++                LOG_INFO(Debug, "BBSC load cover: loading screen asked for until the guest is "
++                                "placed ({}, opened {})",
++                         bbsc_load_cover.why, opened);
+             }
++            bbsc_load_cover.own_screen = true;
++            bbsc_load_cover.opened = opened; // a new request: the screen was idle
++            bbsc_load_cover.watch = {};
+         }
+     }
+     if (now - bbsc_load_cover.started_ms < static_cast<s64>(BbscLoadCoverFadeOutS * 1000.0f)) {
+@@ -7263,6 +7294,8 @@ void TickBbscDeathCurtain() {
+     }
+     const s64 now = SteadyNowMs();
+     const s64 in_step = now - bbsc_curtain.step_ms;
++    const s32 screen = BbscLoadingScreenState();
++    bbsc_curtain.watch.Observe(screen);
+     if (now - bbsc_curtain.started_ms > BbscCurtainLimitMs &&
+         bbsc_curtain.step != BbscCurtainStep::FadingIn &&
+         bbsc_curtain.step != BbscCurtainStep::Closing) {
+@@ -7293,33 +7326,44 @@ void TickBbscDeathCurtain() {
+             }
+             return;
+         }
+-        bbsc_curtain.shown = BbscLoadingScreen(true);
++        // Asked for only while nobody else has it up or is closing it (LoadingMayAsk): after a
++        // guest's wipe reload the reload's own screen may still be up.
++        bbsc_curtain.shown = Core::Bbsc::LoadingMayAsk(screen) && BbscLoadingScreen(true);
+         BbscCurtainStepTo(BbscCurtainStep::Loading, now);
+         return;
+-    case BbscCurtainStep::Loading:
+-        if (!bbsc_curtain.shown) {
++    case BbscCurtainStep::Loading: {
++        if (!bbsc_curtain.shown && Core::Bbsc::LoadingMayAsk(screen)) {
+             bbsc_curtain.shown = BbscLoadingScreen(true); // the stage flow also asks every frame
+         }
+-        if (in_step < BbscCurtainHoldMs || (!bbsc_curtain.shown && in_step < BbscCurtainHoldMs +
+-                                                                      BbscCurtainShowWaitMs)) {
++        const bool up = bbsc_curtain.shown || bbsc_curtain.watch.seen_shown;
++        if (in_step < BbscCurtainHoldMs ||
++            (!up && in_step < BbscCurtainHoldMs + BbscCurtainShowWaitMs)) {
+             return;
+         }
+-        if (!bbsc_curtain.shown) {
++        if (!up) {
+             LOG_WARNING(Debug, "BBSC death curtain: the loading screen did not show, closing anyway");
+         }
+         BbscCurtainStepTo(BbscCurtainStep::Closing, now);
+         return;
++    }
+     case BbscCurtainStep::Closing:
+         if (BbscLoadingScreen(false)) {
+             EndBbscDeathCurtain(now, "loading screen closed");
+         } else if (in_step > BbscCurtainCloseWaitMs) {
+-            if (bbsc_curtain.shown || BbscLoadingScreenState() == 4) {
+-                // Shown (4 = the script is taking it down): only the menu script closes it - keep
+-                // asking after the fade-in.
++            const s32 state = BbscLoadingScreenState();
++            LOG_INFO(Debug, "BBSC death curtain: loading screen not closed after {} ms (state {}, "
++                            "shown {}, seen shown {})",
++                     in_step, state, bbsc_curtain.shown, bbsc_curtain.watch.seen_shown);
++            if (Core::Bbsc::LoadingCloseFor(bbsc_curtain.shown, bbsc_curtain.watch.seen_shown,
++                                            state) == Core::Bbsc::LoadingClose::KeepClosing) {
++                // Shown - by the curtain, or by a load or the load cover while the curtain ran
++                // (a guest's wipe reload): only the menu script closes it - keep asking after the
++                // fade-in (LoadingCloseFor).
+                 KeepClosingBbscLoadingScreen("death curtain");
+                 EndBbscDeathCurtain(now, "loading screen still closing");
+             } else {
+-                // Never shown (state 1, the usual case): nothing of the menu to undo.
++                // Never shown (state 1, or 3 from the close calls - the usual case): nothing of
++                // the menu to undo.
+                 // 0x0176D320 writes [MenuMan]+0x804 with no null check (review 2026-10-08).
+                 if (ReadValue<u64>(image_base + MenuManPointerOffset, 0) != 0) {
+                     reinterpret_cast<void PS4_SYSV_ABI (*)(u32)>(image_base +
+-- 
+2.51.0.windows.1
+

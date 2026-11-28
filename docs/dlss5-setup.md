@@ -78,6 +78,8 @@ The launcher checks for exactly three of them: `nvngx_dlssnr.dll`, `dlss5-bridge
      mostly held 60 → 120, with dips ([results](dlss-4.2.0-comparison.md)).
 
    Native-4K output shows a warning: it rarely holds 60 FPS with DLSS 5.
+
+   On an **RTX 4080 SUPER**, DLSS 5 ready misses 60 FPS (57.9 with frame generation, 1% lows around 30).
 7. **Play.** Before each start the launcher writes `NeuralUplift=1` and your look settings into
    `bin\ReShade.ini` under `[RenoDX.DLSS5]`. ReShade has to have written that file once (step 2's
    first start does it). The game's log and menu should report **"DLSS 5: on (community bridge)"**.

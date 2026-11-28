@@ -153,6 +153,9 @@ elif [[ -d ../custom/docs/images ]]; then
 elif [[ -d docs/images ]]; then
     cp -r docs/images "$dest/docs/"
 fi
+# GitHub-only media stay out of the zip: the README animations (.webp, 90+ MB) and the
+# repository's social preview card (as scripts/build_dist.py).
+rm -f "$dest"/docs/images/*.webp "$dest"/docs/images/*.mp4 "$dest/docs/images/social-preview.png"
 if [[ -d fsr4_shaders ]]; then cp -r fsr4_shaders "$dest/"; fi
 # Shader pre-build catalog (scripts/shader_catalog.py): records only, no game code or SPIR-V.
 if [[ -d shader_catalog ]]; then cp -r shader_catalog "$dest/"; fi
@@ -183,6 +186,12 @@ else
     echo "can't join a host on BBSC's shadnet.exe), or set BB_PACKAGE_NO_COOP_SERVER=1" >&2
     exit 1
 fi
+# BBSC 0.0.2's bbsc.dll with this port's guest loading-screen fix, its patch and how it was built
+# (packaging/windows/bbsc/README.md). The launcher puts it over BBSC's own before every co-op
+# launch (launcher/bbport_coop.py apply_bbsc_fix).
+mkdir -p "$dest/bin/bbsc"
+cp packaging/windows/bbsc/bbsc.dll packaging/windows/bbsc/README.md packaging/windows/bbsc/*.patch \
+    "$dest/bin/bbsc/"
 # Online co-op: the libraries compiled in (wepoll, cpp-httplib) and the MSYS2 DLLs it loads.
 mkdir -p "$dest/licenses"
 cp gpu/third_party/wepoll/LICENSE "$dest/licenses/wepoll-LICENSE.txt"

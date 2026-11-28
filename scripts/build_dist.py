@@ -37,6 +37,67 @@ PROHIBITED_EXTENSIONS = {
 PROHIBITED_FILENAMES = {
     "eboot.bin", "param.sfo"
 }
+# docs/images files for the GitHub page only, kept out of the zip (as packaging/windows/package.sh):
+# the README animations (90+ MB) and the repository's social preview card.
+GITHUB_ONLY_SUFFIXES = {".webp", ".mp4"}
+GITHUB_ONLY_NAMES = {"social-preview.png"}
+
+
+def github_only_media(name: str) -> bool:
+    return Path(name).suffix.lower() in GITHUB_ONLY_SUFFIXES or name in GITHUB_ONLY_NAMES
+
+
+# The release stays a plain Deflate .zip: Windows Explorer, every unzip tool and the launcher's
+# updater (bbport_launcher_win.py extract_update, Python zipfile) open it. 7-Zip's Deflate encoder at
+# its strongest settings makes it about 4% smaller than zipfile's level 6 (348 against 363 MiB for
+# 4.4.2); without 7-Zip, zipfile's level 9 is used. LZMA, Zstandard or .7z would be smaller, but
+# Explorer on Windows 10 and the updater can't open them.
+SEVEN_ZIP_DEFLATE = ["-tzip", "-mx=9", "-mm=Deflate", "-mfb=258", "-mpass=15", "-mmt=on", "-scsUTF-8"]
+
+
+def seven_zip_exe() -> str | None:
+    found = shutil.which("7z") or shutil.which("7z.exe")
+    if found:
+        return found
+    for base in (os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)")):
+        if base and (Path(base) / "7-Zip" / "7z.exe").is_file():
+            return str(Path(base) / "7-Zip" / "7z.exe")
+    return None
+
+
+def zip_with_7z(base: Path, names: list[str], out: Path) -> bool:
+    """Zips base/<name> as <name> for each name with 7-Zip's Deflate. False without 7-Zip or on error."""
+    exe = seven_zip_exe()
+    if not exe or not names:
+        return False
+    out.unlink(missing_ok=True)
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as listing:
+        listing.write("\n".join(names) + "\n")
+    try:
+        done = subprocess.run([exe, "a", *SEVEN_ZIP_DEFLATE, str(out), f"@{listing.name}"],
+                              cwd=base, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    finally:
+        os.unlink(listing.name)
+    if done.returncode != 0:
+        print(f"[ZIP] 7-Zip failed ({done.returncode}): {done.stderr.strip()[:300]}; using zipfile")
+        out.unlink(missing_ok=True)
+        return False
+    return True
+
+
+def recompress_zip(path: Path) -> bool:
+    """Writes path again with 7-Zip's Deflate, same entries and names. False (path unchanged) without 7-Zip."""
+    if not seven_zip_exe():
+        return False
+    with tempfile.TemporaryDirectory() as tmp:
+        with zipfile.ZipFile(path) as archive:
+            names = [info.filename for info in archive.infolist() if not info.is_dir()]
+            archive.extractall(tmp)
+        out = path.with_name(path.name + ".7z.tmp")
+        if not zip_with_7z(Path(tmp), names, out):
+            return False
+    out.replace(path)
+    return True
 
 
 def compute_sha256(filepath: Path) -> str:
@@ -121,40 +182,50 @@ def create_zip_archive(source_dir: Path, zip_dest: Path, archive_prefix: str) ->
 
     files_added = 0
     total_bytes = 0
+    entries = []  # (file, name in the zip)
 
-    with zipfile.ZipFile(temp_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-        for root, dirs, files in os.walk(source_dir):
-            # Prune unwanted directories
-            dirs[:] = [
-                d for d in dirs
-                if d not in ("__pycache__", ".git", ".vscode", "user", "mods", "custom")
-            ]
+    for root, dirs, files in os.walk(source_dir):
+        # Prune unwanted directories
+        dirs[:] = [
+            d for d in dirs
+            if d not in ("__pycache__", ".git", ".vscode", "user", "mods", "custom")
+        ]
 
-            rel_root = Path(root).relative_to(source_dir)
-            for file in sorted(files):
-                # Filter unwanted local files
-                if file in ("bbport.ini", "mods.json", "patches.json", ".DS_Store"):
-                    continue
-                if file.endswith((".pyc", ".tmp")):
-                    continue
+        rel_root = Path(root).relative_to(source_dir)
+        for file in sorted(files):
+            # Filter unwanted local files
+            if file in ("bbport.ini", "mods.json", "patches.json", ".DS_Store"):
+                continue
+            if file.endswith((".pyc", ".tmp")):
+                continue
 
-                # Safety check for proprietary files
-                lower_file = file.lower()
-                suffix = Path(file).suffix.lower()
-                if suffix in PROHIBITED_EXTENSIONS or lower_file in PROHIBITED_FILENAMES:
-                    raise RuntimeError(
-                        f"Safety violation: Found prohibited game file '{file}' in distribution staging!\n"
-                        "Game assets (.dcx, .bdt, eboot.bin, etc.) must never be redistributed."
-                    )
+            # Safety check for proprietary files
+            lower_file = file.lower()
+            suffix = Path(file).suffix.lower()
+            if suffix in PROHIBITED_EXTENSIONS or lower_file in PROHIBITED_FILENAMES:
+                raise RuntimeError(
+                    f"Safety violation: Found prohibited game file '{file}' in distribution staging!\n"
+                    "Game assets (.dcx, .bdt, eboot.bin, etc.) must never be redistributed."
+                )
 
-                src_file_path = Path(root) / file
-                archive_arcname = f"{archive_prefix}/{rel_root.as_posix()}/{file}" if str(rel_root) != "." else f"{archive_prefix}/{file}"
-                # Normalize double slashes
-                archive_arcname = "/".join(filter(None, archive_arcname.split("/")))
+            src_file_path = Path(root) / file
+            archive_arcname = f"{archive_prefix}/{rel_root.as_posix()}/{file}" if str(rel_root) != "." else f"{archive_prefix}/{file}"
+            # Normalize double slashes
+            archive_arcname = "/".join(filter(None, archive_arcname.split("/")))
 
+            entries.append((src_file_path, archive_arcname))
+            files_added += 1
+            total_bytes += src_file_path.stat().st_size
+
+    # 7-Zip reads the files relative to the folder that holds source_dir, so the names in the zip
+    # start with the folder's name: that needs it to equal archive_prefix (it does for build_dist).
+    if source_dir.name == archive_prefix and zip_with_7z(source_dir.parent, [name for _, name in entries], temp_zip):
+        print("[ZIP] Compressed with 7-Zip's Deflate (maximum)")
+    else:
+        with zipfile.ZipFile(temp_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+            for src_file_path, archive_arcname in entries:
                 zf.write(src_file_path, arcname=archive_arcname)
-                files_added += 1
-                total_bytes += src_file_path.stat().st_size
+        print("[ZIP] Compressed with zipfile's Deflate, level 9 (7-Zip not found)")
 
     if zip_dest.exists():
         zip_dest.unlink()
@@ -506,8 +577,11 @@ def main():
         if (repo_root / "docs" / "images").is_dir():
             (clean_stage_dir / "docs" / "images").mkdir(parents=True, exist_ok=True)
             for img in (repo_root / "docs" / "images").glob("*"):
-                if img.is_file():
+                if img.is_file() and not github_only_media(img.name):
                     shutil.copy2(img, clean_stage_dir / "docs" / "images" / img.name)
+            for old in (clean_stage_dir / "docs" / "images").glob("*"):  # left by an earlier stage
+                if old.is_file() and github_only_media(old.name):
+                    old.unlink()
         # Ensure version.txt always reads pyproject.toml
         pyproject_file = repo_root / "pyproject.toml"
         proj_ver = "3.1.0"

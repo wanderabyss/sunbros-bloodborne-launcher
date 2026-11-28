@@ -370,6 +370,43 @@ def bundled_server():
     return None
 
 
+# BBSC 0.0.2's bbsc.dll with this port's fix (packaging/windows/bbsc): after a boss wipe the guest
+# came back alive in the host's world, but its death curtain set the game's loading screen to idle
+# while it was still up, so the guest played on behind a "Bloodborne" screen that never closed.
+# Only the guest's own screen changes: it still plays with players on BBSC's own build.
+BBSC_FIX_BACKUP = 'bbsc.dll.before-bbport-fix'
+
+
+def bundled_bbsc_fix():
+    for dll in (PORT_DIR / 'bin' / 'bbsc' / 'bbsc.dll',
+                PORT_DIR / 'packaging' / 'windows' / 'bbsc' / 'bbsc.dll'):
+        if dll.is_file():
+            return dll
+    return None
+
+
+def apply_bbsc_fix():
+    """Puts this port's bbsc.dll where bbsc-launch.exe loads it, before every co-op launch (a new
+    download of BBSC's package brings its own back). BBSC's first copy is kept beside it as
+    BBSC_FIX_BACKUP. Returns 'installed', 'current', 'no fix' or 'no bbsc'."""
+    fix = bundled_bbsc_fix()
+    if fix is None:
+        return 'no fix'
+    dll = package_dir('client') / 'bbsc' / 'bbsc.dll'
+    if not dll.is_file():
+        return 'no bbsc'
+    wanted = fix.read_bytes()
+    if dll.read_bytes() == wanted:
+        return 'current'
+    backup = dll.with_name(BBSC_FIX_BACKUP)
+    if not backup.exists():
+        shutil.copy2(dll, backup)
+    temporary = dll.with_name('bbsc.dll.bbport-new')
+    temporary.write_bytes(wanted)
+    os.replace(temporary, dll)
+    return 'installed'
+
+
 def shadnet_dir(sync=False):
     """The folder shadnet.exe runs from. It keeps shadnet.cfg and its database beside itself, so
     this port's server runs from its own folder under bbport-coop, which updates leave alone.
@@ -788,6 +825,7 @@ def co_op_environment(env, address, name, password, probe, save_copy=None, vblan
     this launch's server redirects (user/host_overrides.json) from these values. Co-op respects
     your FPS setting (vblank); use None for default 60 FPS."""
     launcher = package_dir('client') / 'bbsc' / 'bbsc-launch.exe'
+    apply_bbsc_fix()
     # BBSC's own redirect (its play-bbport.ps1): the game server and the summon messenger the
     # BBSC game server's server info names, both on the host.
     overrides = coop_dir() / 'host_overrides.json'

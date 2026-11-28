@@ -1,5 +1,20 @@
 # Release Notes
 
+## [4.4.3+build112826.012230] — 2026-11-28
+### Fix: a co-op guest stuck on the loading screen after a boss wipe
+<!-- launcher:
+### Fix: a co-op guest stuck on the loading screen after a boss wipe
+
+- Fixed: after everyone died at a boss in co-op, the guest could be stuck on the "Bloodborne" loading screen while still playing in the host's world.
+- Every player who joins as a guest needs this version.
+-->
+
+- **Co-op fix:** after a boss wipe, the guest came back alive in the host's world, and the host saw them moving. The guest's screen stayed on the "Bloodborne" loading screen until the host used a Silencing Blank. The launcher now installs a fixed BBSC `bbsc.dll` before every co-op launch and keeps BBSC's own as a backup.
+- **Who needs it:** every player who joins as a guest. The stuck screen is on the guest's game. A host on this version still plays with guests on BBSC's own build.
+- **Not yet checked in play.** The fix follows the host's log and BBSC's code. BBSC now logs the loading screen's state at both decisions, so the next wipe will show it.
+
+[Changelog](docs/changelog/changelog-2026-11-28-4.4.3.md)
+
 ## [4.4.2+build110726.053440] — 2026-11-07
 ### Fix: a freeze while loading after lamp travel
 <!-- launcher:
@@ -11,6 +26,7 @@
 
 - **Fixed:** with DLSS 5 and frame generation at 4K output, the game could freeze while loading after a few lamp travels. In testing on an RTX 4090, 4.4.1 froze in 2 of 3 runs through every lamp; 4.4.2 finished all 6, DLC lamps included.
 - **Presets:** Remastered and DLSS 5 ready now use DLSS model M instead of Auto.
+- **Smaller download:** the zip leaves out the README animations, which are only for the GitHub page, and is compressed harder. Same game and launcher.
 
 [Changelog](docs/changelog/changelog-2026-11-07-4.4.2.md)
 

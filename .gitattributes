@@ -8,3 +8,6 @@ custom/** export-ignore
 
 # Shell scripts must always keep LF line endings for bash / MSYS2
 *.sh text eol=lf
+
+# Prebuilt binaries shipped in the package (BBSC fix)
+*.dll binary

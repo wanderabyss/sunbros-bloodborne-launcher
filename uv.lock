@@ -81,7 +81,7 @@ wheels = [
 
 [[package]]
 name = "bloodborne-pc-custom"
-version = "4.4.2+build110726.053440"
+version = "4.4.3+build112826.012230"
 source = { editable = "." }
 dependencies = [
     { name = "certifi" },
