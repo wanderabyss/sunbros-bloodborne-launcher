@@ -136,6 +136,23 @@ int main() {
 #endif
     assert(std::string{PresentUpscaleName(PresentUpscaleEasu)} == "easu");
     assert(std::string{PresentUpscaleName(PresentUpscaleLinear)} == "linear");
+    // The frame fit keeps 16:9 on dynamic resolution's odd sizes: 1708x960 gave 3840x2158.
+    {
+        int w = 0, h = 0;
+        FitPresentFrame(3840, 2160, PresentAspect(1708, 960), w, h);
+        assert(w == 3840 && h == 2160);
+        FitPresentFrame(3840, 2160, PresentAspect(2560, 1440), w, h);
+        assert(w == 3840 && h == 2160);
+        FitPresentFrame(3840, 2160, PresentAspect(1920, 1080), w, h);
+        assert(w == 3840 && h == 2160);
+        FitPresentFrame(2560, 1440, PresentAspect(1708, 960), w, h);
+        assert(w == 2560 && h == 1440);
+        FitPresentFrame(3840, 2160, PresentAspect(1440, 1080), w, h); // 4:3 stays 4:3
+        assert(w == 2880 && h == 2160);
+        FitPresentFrame(3840, 2160, PresentAspect(3840, 1600), w, h); // 2.4:1 stays 2.4:1
+        assert(w == 3840 && h == 1600);
+        assert(PresentAspect(0, 0) > 1.77f && PresentAspect(0, 0) < 1.78f);
+    }
     // EASU only for a real upscale: 1440p and 1080p to a 4K frame, not equal sizes, not a
     // downscale (5K to 4K), not one axis larger, not with linear chosen.
     assert(PresentUsesEasu(PresentUpscaleEasu, 2560, 1440, 3840, 2160));

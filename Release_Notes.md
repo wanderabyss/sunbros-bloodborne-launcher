@@ -1,5 +1,24 @@
 # Release Notes
 
+## [4.4.4+build112826.143802] — 2026-11-28
+### Sojin Chikage bleeds like Elden Ring at NG+7; a steady 4K frame
+<!-- launcher:
+### Sojin Chikage bleed and a steady 4K frame
+
+- Changed: the NG+7 Sojin Chikage's twin cuts fill the game's bleed meter fast enough to proc often, and a proc takes a real share of HP. Twin damage is up 11 %.
+- Fixed: with dynamic resolution at 4K output, the frame could flip between 3840x2158 and 3840x2160, which recreated it each time.
+-->
+
+- **Sojin Chikage bleed (NG+7 Sojin Chikage switch):** every twin-blade cut, Blood Ward's hit, both Blood Crescent bullets and the cut back to the katana add 40 to the target's bleed meter (was 15 or 20), so steady hits proc bleed as in Elden Ring. A proc takes 10 % of max HP + 300 (was 6 % + 50). Bankai adds 10 a cut (was 5) and Crimson Moon 40 (was 15). It uses the game's own meter, with no hit counter. The Sojin Chikage's stats are unchanged.
+- **Twin damage +11 %:** the twin attacks' damage values are 72 % of Blade of Mercy's (65 % before). Stagger and stamina damage stay at 65 %.
+- **Who can bleed:** most enemies resist at 180, so about the 5th cut procs. In a BBSC co-op launch every enemy has BBSC's 1.5x resistance, so about the 7th. Most bosses (Vicar Amelia among them) can't bleed at all.
+- **Steady 4K frame:** dynamic resolution gives sizes a few pixels off 16:9, and 1708x960 made the 4K frame 3840x2158 while 2560x1440 gave 3840x2160. The frame was recreated at each change, which resets what frame generation and DLSS use, and may have caused a visual glitch. A shape within 0.5 % of 16:9 is now exactly 16:9, and the fit rounds to the nearest pixel.
+- **Not yet checked in play.** The bleed is checked against the built params in tests. The frame fix is checked by a unit test only; the next log should show no `3840x2158` line.
+
+[Changelog](docs/changelog/changelog-2026-11-28-4.4.4.md)
+
+---
+
 ## [4.4.3+build112826.012230] — 2026-11-28
 ### Fix: a co-op guest stuck on the loading screen after a boss wipe
 <!-- launcher:

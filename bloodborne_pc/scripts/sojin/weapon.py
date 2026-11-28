@@ -6,9 +6,12 @@ Three weapons, as the Chikage has: Sojin Chikage, Uncanny Sojin Chikage and Lost
 each with that Chikage's stats, scaling, upgrades and gem slots, +0 to +10. Normal mode is
 Chikage's katana moveset; trick mode (L1) is Blade of Mercy's twin-blade moveset with a blood hit
 on every cut and three abilities (abilities.py): Blood Rhythm, Blood Crescent and Bankai. The
-twin attacks keep 65 % of Blade of Mercy's motion values (damage, stagger and stamina damage) and
-pay 1.25x its stamina costs, so their damage and stagger per second and damage per stamina are the
-Chikage's transformed form's; the abilities give the edge. The Bath Messengers sell each at +0
+twin attacks keep 72 % of Blade of Mercy's damage motion values and 65 % of its stagger and stamina
+damage, and pay 1.25x its stamina costs: their stagger per second is the Chikage's transformed
+form's, and their damage per second about 10 % under it with no Blood Rhythm, level by the third
+stack and about 8 % over at full Rhythm. Every twin cut that carries the blood hit (all but the
+falling attack's landing, see bleeds()) fills the target's bleed meter (40 a cut; a proc takes 10 %
+of its max HP + 300), as hemorrhage works in Elden Ring. The Bath Messengers sell each at +0
 for 10,000 Blood Echoes, in every range their talk script opens (the five price stages).
 
 Files: param/gameparam (new rows only), chr/c0000.anibnd (the moveset a157.tae and six clips in
@@ -49,12 +52,15 @@ RHYTHM_FIRST = 2030001              # Blood Rhythm stack 1, on every trick-mode 
 BLOOD_HIT = 6400                    # Chikage's trick-mode blood hit
 BLOOD_ATTRIBUTE = 4                 # Chikage's trick-mode attack attribute
 # The twin moveset's hits come about 1.5x as often as Chikage's transformed ones and Blade of
-# Mercy's motion values were set for its own low attack: twin attacks keep 65 % of them. That
-# goes for their stagger (poise) and stamina damage too, which Blade of Mercy sets for its own
-# poise base of 5 against the Chikage's 15: unscaled, the twin blades staggered 1.5x as fast.
+# Mercy's motion values were set for its own low attack. Damage: twin attacks keep 72 % of them
+# (65 % until 2026-11-28; at NG+7 the twin R1 sat 18 % under the Chikage's transformed R1 per second
+# until Blood Rhythm was full, and a co-op Stormforged Kirkhammer out-damaged it 1.4x on Vicar
+# Amelia). Stagger (poise) and stamina damage keep 65 %: Blade of Mercy sets them for its own poise
+# base of 5 against the Chikage's 15, and unscaled the twin blades staggered 1.5x as fast.
+TWIN_DAMAGE_SCALE = 0.72
 TWIN_MV_SCALE = 0.65
-TWIN_MV_FIELDS = ("atkPhysCorrection", "atkMagCorrection", "atkFireCorrection", "atkThunCorrection",
-                  "atkStamCorrection", "atkSuperArmorCorrection")
+TWIN_DAMAGE_FIELDS = ("atkPhysCorrection", "atkMagCorrection", "atkFireCorrection", "atkThunCorrection")
+TWIN_MV_FIELDS = TWIN_DAMAGE_FIELDS + ("atkStamCorrection", "atkSuperArmorCorrection")
 # Blade of Mercy's stamina costs are a light weapon's: at them the twin chain did 27 % more damage
 # per stamina than Chikage's transformed one. x1.25 brings it to Chikage's (4.0 MV a point).
 TWIN_STAMINA_SCALE = 1.25
@@ -89,7 +95,8 @@ LORE = ("A Chikage reforged by a Cainhurst smith as a pair of blades, for a roya
         "fought with both hands.\n\nIn its normal form it is the familiar Chikage. Transformed, "
         "the scabbard parts into a second blade and both are coated in the wielder's own blood. "
         "The twin blades cut with the cursed blood of the Vilebloods, but drain the wielder's "
-        "HP while drawn, and grow stronger with bloodtinge.")
+        "HP while drawn, and grow stronger with bloodtinge. Cut upon cut they open the foe's "
+        "veins, until its blood gives way all at once.")
 WEAPON_IDS = {first + 100 * level for _n, first, _s, _o in VARIANTS for level in LEVELS}
 
 
@@ -119,9 +126,10 @@ def bleeds(judge):
     return judge == 930 or (400 <= judge < 800 and judge not in (700, 741))
 
 
-def twin_mv(value):
-    """A twin attack's motion value (%) from Blade of Mercy's, rounded half up."""
-    return int(value * TWIN_MV_SCALE + 0.5)
+def twin_mv(value, field):
+    """A twin attack's value of `field` (%) from Blade of Mercy's, rounded half up: x0.72 for the
+    four damage fields, x0.65 for stamina and poise damage."""
+    return int(value * (TWIN_DAMAGE_SCALE if field in TWIN_DAMAGE_FIELDS else TWIN_MV_SCALE) + 0.5)
 
 
 def twin_stamina(value):
@@ -284,7 +292,7 @@ def add_params(param_raw, talk_raw):
         a.add(new_atk, src_atk, "Sojin Chikage: " + a.name(src_atk))
         if is_twin(judge, src_var, judges):
             for f in TWIN_MV_FIELDS:
-                a.set(new_atk, f, twin_mv(a.get(new_atk, f)))
+                a.set(new_atk, f, twin_mv(a.get(new_atk, f), f))
             b.set(new, "stamina", twin_stamina(b.get(new, "stamina")))
         if bleeds(judge):
             if a.get(new_atk, "spEffectId1") not in (-1, BLOOD_HIT):
@@ -474,7 +482,7 @@ def verify(files, base_param):
                 f = f"hit{h}_DmyPoly{k}"
                 check(a.get(new_atk, f) == a0.get(src_atk, f), f"attack {judge} {f}")
         for f in TWIN_MV_FIELDS:
-            want = twin_mv(a0.get(src_atk, f)) if twin else a0.get(src_atk, f)
+            want = twin_mv(a0.get(src_atk, f), f) if twin else a0.get(src_atk, f)
             check(a.get(new_atk, f) == want, f"attack {judge} {f}")
         want = twin_stamina(b0.get(src, "stamina")) if twin else b0.get(src, "stamina")
         check(b.get(100000000 + VAR * 1000 + judge, "stamina") == want, f"behaviour {judge} stamina")

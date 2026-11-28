@@ -95,6 +95,17 @@ class GameTests(unittest.TestCase):
         g = Param(gp.files[gp.index('WeaponGenParam.param')], defs['WEAPON_GEN_PARAM_ST'])
         self.assertEqual(g.get(2111000, 'gemSlotType_2'), g.get(2021000, 'gemSlotType_2'))
 
+    def test_the_bloodsworn_share_the_sojin_bleed_and_twin_damage(self):
+        from bbparam import Param, load_paramdefs
+        gp = Bnd4(dcx_decompress(self.alone[weapon.GAMEPARAM]))
+        defs = load_paramdefs()
+        sp = Param(gp.files[gp.index('SpEffectParam.param')], defs['SP_EFFECT_PARAM_ST'])
+        a = Param(gp.files[gp.index('AtkParam_Pc.param')], defs['ATK_PARAM_ST'])
+        for rid, bleed in ((2030031, 40), (2030032, 40), (2030104, 10), (2030132, 40)):
+            self.assertEqual((sp.get(rid, 'registBlood'), sp.get(rid, 'changeHpPoint')), (bleed, 300), rid)
+            self.assertAlmostEqual(sp.get(rid, 'changeHpRate'), 10.0, places=4, msg=rid)
+        self.assertEqual(a.get(2030400, 'atkPhysCorrection'), 65)   # twin R1: 90 x 0.72
+
     def test_keeps_the_hammer_when_both_are_on(self):
         files = enhancements.ng7_chikage(self.dvdroot, ['pc_ng7_hammer', 'pc_ng7_chikage'])
         param = files[Path(weapon.GAMEPARAM)]

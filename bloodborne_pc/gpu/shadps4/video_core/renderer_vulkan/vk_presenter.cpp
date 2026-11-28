@@ -760,7 +760,7 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
                         vk::AccessFlagBits2::eShaderRead);
         runtime.FlushBarriers();
     }
-    expected_ratio = static_cast<float>(image_size.width) / static_cast<float>(image_size.height);
+    expected_ratio = BbSettings::PresentAspect(image_size.width, image_size.height);
 
     // bbport: the frame has the display's size (fitted to the picture's shape, see
     // SetExpectedGameSize), so a smaller output resolution is upscaled here, before the frame
@@ -1793,15 +1793,10 @@ void Presenter::SetExpectedGameSize(s32 width, s32 height) {
     if (width <= 0 || height <= 0) {
         return; // no surface (minimized window): keep the last frame size
     }
-    const float ratio = (float)width / (float)height;
-
-    expected_frame_height = height;
-    expected_frame_width = width;
-    if (ratio > expected_ratio) {
-        expected_frame_width = static_cast<s32>(height * expected_ratio);
-    } else {
-        expected_frame_height = static_cast<s32>(width / expected_ratio);
-    }
+    s32 fit_width = 0, fit_height = 0;
+    BbSettings::FitPresentFrame(width, height, expected_ratio, fit_width, fit_height);
+    expected_frame_width = static_cast<u32>(fit_width);
+    expected_frame_height = static_cast<u32>(fit_height);
 }
 
 } // namespace Vulkan

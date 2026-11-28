@@ -30,20 +30,26 @@ BULLET_BLOCK = (2030000, 2030999)             # free Bullet ids (checked)
 BLOOD_HIT = 6400                              # Chikage's trick-mode blood hit (registBlood 30)
 TRICK_STATE = 2                               # validCond_PCWeponState of trick mode (as 6740)
 
-# --- Twin blades (balance, 2026-11-01 play tests) -----------------------------------------------
-# The twin moveset lands about 1.5x as many hits per second as Chikage's transformed moveset, so
-# its hits get their own blood hit with half of Chikage's bleed, and its own HP drain: Chikage's
-# 6740 (0.85 %/s) took half the HP in a minute of standing in blood form. At 20 (Chikage's bleed
-# per second) plus Rhythm and Bankai, Old Yharnam enemies bled out about every second hit; at 15 a
-# blood loss (Chikage's own, 10 % max HP + 100) takes about 12 hits on 180 resistance.
-TWIN_BLOOD_HIT, TWIN_BLEED = 2030031, 15      # copy of 6400, registBlood 30 -> 15
-# Blood loss: Chikage's 10 % max HP + 100 was most of an Old Yharnam enemy (27-350 HP) and still
-# too strong in the third play test; the Sojin weapons' own blood hits deal 6 % + 50 (a 200 HP
-# enemy loses 62, the Blood-starved Beast 170 of 2000). Chikage's own 6400 is not touched.
-BLOOD_LOSS_RATE, BLOOD_LOSS_POINT = 6.0, 50
-# The transform back to the katana: one committed cut, a little above a twin hit (Chikage's 30
-# made it the weapon's biggest bleed hit).
-BACK_BLOOD_HIT, BACK_BLEED = 2030032, 20      # copy of 6400, registBlood 30 -> 20
+# --- Twin blades: Elden Ring-style bleed (2026-11-28, NG+7) --------------------------------------
+# The design: consistent twin hits fill the bleed meter and it procs, taking a real chunk of
+# HP, as hemorrhage does in Elden Ring. No hit counter (params have none): the game's own meter. Every
+# twin cut that carries the blood hit (weapon.bleeds(): all but close range and the falling attack's
+# landing, as the Chikage's), Blood Ward's hit and both Blood Crescent bullets add 40. The weapon
+# menu still shows the Chikage's 30 (its display-only 6409). Most enemies resist 180 (NG+ does
+# not raise it), so a chain procs on the 5th cut (4 x 40 = 160, 5 x 40 = 200: 20 points spare for
+# the meter's decay); in a BBSC (co-op) launch every enemy carries BBSC's copy of SpEffect 7500 with
+# its 1.5x bleed resistance, 270, so the 7th cut. Most bosses resist 999 (immune: Vicar Amelia and
+# 339 others); a few bleed at 180 (Blood-starved Beast, Witch of Hemwick, Shadows of Yharnam,
+# Celestial Emissary). The 11-01 values (15 a hit, 6 % + 50) were tuned on NG Old Yharnam enemies of
+# 27-350 HP and did next to nothing at NG+7.
+TWIN_BLOOD_HIT, TWIN_BLEED = 2030031, 40      # copy of 6400, registBlood 30 -> 40
+# Blood loss: the Chikage's own share of max HP (6400: 10 %) and a flat part raised from 100 for
+# NG+7's HP, so a proc counts on small enemies too. 15 % (Elden Ring's figure) would take 3.5k or
+# more a proc off the Blood-starved Beast at NG+7. Chikage's own 6400 is not touched.
+BLOOD_LOSS_RATE, BLOOD_LOSS_POINT = 10.0, 300
+# The transform back to the katana: one more cut of the chain, as a twin cut. Its own row is kept
+# (a co-op partner on older scripts still names 2030032).
+BACK_BLOOD_HIT, BACK_BLEED = 2030032, 40      # copy of 6400, registBlood 30 -> 40
 # 0.4 %/s with Bankai's heal on hit was no risk at all (third play test): 0.6, still under Chikage's.
 TWIN_DRAIN, TWIN_DRAIN_RATE = 2030030, 0.6    # copy of 6740 (the weapon's resident effect), 0.85 -> 0.6 %/s
 BLOOD_HITS = (BLOOD_HIT, TWIN_BLOOD_HIT, BACK_BLOOD_HIT)   # blood-hit attacks: twin blades, transform back
@@ -95,24 +101,24 @@ BANKAI_POWER = 2030100      # 30 s: gives BANKAI_TWIN every second; nothing of i
 BANKAI_TWIN = 2030140       # 1 s, trick mode only: x1.10 attack power, each hit -> BANKAI_BLEED
 BANKAI_LEECH = 2030101      # 30 s carrier: each hit -> BANKAI_HEAL
 BANKAI_HEAL = 2030102       # instant heal of the attacker, 0.2 % max HP, trick mode only (a hit on each enemy heals)
-BANKAI_BLEED = 2030104      # +5 bleed on the target (15 + 5 = 20 a twin hit during Bankai)
+BANKAI_BLEED = 2030104      # +10 bleed on the target (40 + 10 = 50 a twin cut: the 4th cut procs at 180, the 6th at 270)
 BANKAI_READY = 2030106      # 4 s marker of full Rhythm (stateInfo READY_STATE); its icon says Bankai is ready
 # Three Bankai, one per input, all with full Rhythm only and all paying in HP:
 #   Awakening (L1 then R1, the transform attack from the katana): the 30 s effects above. Full cost.
 #   Crimson Moon (R2 R2 in blood form: the second R2, 41100, attack 510 and the Blood Crescent):
-#     for 1.2 s, x1.6 damage and +15 bleed a hit: the finisher and its Crescent land as one burst
-#     (15 + 15 a hit: its two hits stay under an Old Yharnam enemy's 180 resistance). Half the cost:
+#     for 1.2 s, x1.6 damage and +40 bleed a hit: the finisher and its Crescent land as one burst
+#     (40 + 40 a hit, 160 between them: a chain that ends in R2 R2 procs early). Half the cost:
 #     it buys about two R1 hits of damage, on the R2 R2 every player uses.
 #   Blood Ward (L2 in blood form, Blade of Mercy's 46000, attack 930): 20 s of a fifth less damage
 #     taken (a quarter was the best value for HP of the three). Half the cost.
 # Without full Rhythm the three moves are the plain moves and cost nothing.
 MOON_SURGE = 2030130        # 1.2 s: x1.6 attack power
 MOON_BLOOD = 2030131        # 1.2 s carrier: each hit -> MOON_BLEED
-MOON_BLEED = 2030132        # +15 bleed on the target
+MOON_BLEED = 2030132        # +40 bleed on the target
 WARD = 2030133              # 20 s: x0.80 damage taken
 BANKAI_START = {BANKAI_POWER: 2030107, BANKAI_LEECH: 2030108,     # starters
                 MOON_SURGE: 2030137, MOON_BLOOD: 2030138, WARD: 2030139}
-MOON_S, MOON_POWER_RATE, MOON_BLEED_ADD = 1.2, 1.6, 15
+MOON_S, MOON_POWER_RATE, MOON_BLEED_ADD = 1.2, 1.6, 40
 WARD_S, WARD_CUT = 20.0, 0.80
 WARD_CUTS = ("slashDamageCutRate", "blowDamageCutRate", "thrustDamageCutRate", "neutralDamageCutRate",
              "magicDamageCutRate", "fireDamageCutRate", "thunderDamageCutRate")
@@ -127,7 +133,7 @@ BANKAI_READY_S, BANKAI_START_S, BANKAI_START_TICK = 4.0, 0.5, 1.0
 BANKAI_COST = list(range(2030110, 2030130))
 BANKAI_COST_BANDS, BANKAI_COST_STEP = tuple(float(b) for b in range(100, 0, -5)), 1.0
 HALF_COST = BANKAI_COST[1::2]  # bands 95, 85, .. 5 %: about 10 % of current HP (Crimson Moon, Blood Ward)
-BANKAI_S, BANKAI_POWER_RATE, BANKAI_HEAL_RATE, BANKAI_BLEED_ADD = 30.0, 1.10, 0.2, 5
+BANKAI_S, BANKAI_POWER_RATE, BANKAI_HEAL_RATE, BANKAI_BLEED_ADD = 30.0, 1.10, 0.2, 10
 BANKAI_TWIN_S = 1.0         # BANKAI_POWER's interval: given again as it runs out
 # HUD icons for the 30 s: on BANKAI_POWER (the gold attack-up icon, gem-only in the game), heal on
 # hit on BANKAI_LEECH (the HP regen icon of Regain Up and the HP Regene effects).
@@ -191,9 +197,9 @@ TAE_EVENTS = [
           "a109.tae (Tonitrus) anim 33300: type 67 (6030, ...) one frame (adds its buff once); "
           "a110 46000's type 401 did not apply these in game",
           what) for sp, a, what in (
-              (BANKAI_POWER, 15, "starts the 30 s of +10 % damage and +5 bleed a hit with blood in the blades (if "
+              (BANKAI_POWER, 15, "starts the 30 s of +10 % damage and +10 bleed a hit with blood in the blades (if "
                                  "the first second takes hold before the swing, 16-20, and the shockwave, 16-25, "
-                                 "they get them too: +5 bleed each)"),
+                                 "they get them too: +10 bleed each)"),
               (BANKAI_LEECH, 15, "starts the 30 s heal-on-hit carrier"))],
     *[_ev("Crimson Moon", MOON_ANIMS, 66, 66, _frames(14, 15), (sp, 0, 0, 0),
           "Bankai's own cost bands (a146 33300's 6160 pattern)",
@@ -202,7 +208,7 @@ TAE_EVENTS = [
     *[_ev("Crimson Moon", MOON_ANIMS, 67, 67, _frames(15, 16), (BANKAI_START[sp], 0, 0, 0),
           "a109.tae (Tonitrus) anim 33300: type 67 (6030, ...) one frame", what)
       for sp, what in ((MOON_SURGE, "starts the 1.2 s x1.6 surge over the finisher (17-20) and its Crescent (19-)"),
-                       (MOON_BLOOD, "starts the 1.2 s +15 bleed carrier over the same hits"))],
+                       (MOON_BLOOD, "starts the 1.2 s +40 bleed carrier over the same hits"))],
     *[_ev("Blood Ward", WARD_ANIMS, 66, 66, _frames(10, 11), (sp, 0, 0, 0),
           "Bankai's own cost bands (a146 33300's 6160 pattern)",
           "every other cost band (95, 85, .. 5 %): about half Bankai's cost; full Rhythm only")
@@ -598,19 +604,23 @@ def self_test(path=None):
     assert all(sp.get(r, "iconId") == -1 for r in [BANKAI_TWIN, BANKAI_HEAL, BANKAI_BLEED] + gated)
     assert sp.get(BANKAI_LEECH, "atkOccurrenceSpEffectId") == BANKAI_HEAL and sp.get(BANKAI_HEAL, "changeHpRate") < 0
     assert sp.get(BANKAI_HEAL, "effectTargetAttacker") == 1
-    assert sp.get(TWIN_BLOOD_HIT, "registBlood") == 15 and sp.get(BANKAI_BLEED, "registBlood") == 5
+    assert sp.get(TWIN_BLOOD_HIT, "registBlood") == 40 and sp.get(BANKAI_BLEED, "registBlood") == 10
+    assert sp.get(MOON_BLEED, "registBlood") == 40
     # Nothing but the twin drain takes HP over time (no doubled drain in Bankai).
     assert [r for r in expected["SpEffectParam"] if sp.get(r, "changeHpRate") > 0 and r not in BANKAI_COST
             and r not in (TWIN_BLOOD_HIT, BACK_BLOOD_HIT, BANKAI_BLEED, MOON_BLEED)] == [TWIN_DRAIN]
-    # Copies of Chikage's blood hit and drain with only the balance values changed; every Sojin
-    # bleed deals the Sojin blood loss, Chikage's own 6400 keeps 10 % + 100.
+    # Copies of Chikage's blood hit and drain with only the balance values changed (a value equal to
+    # the source's is no difference: 6400's 10 % is the Sojin's too); every Sojin bleed deals the
+    # Sojin blood loss, Chikage's own 6400 keeps 10 % + 100.
     loss = {"changeHpRate": BLOOD_LOSS_RATE, "changeHpPoint": BLOOD_LOSS_POINT}
     for new, src, want in ((TWIN_BLOOD_HIT, BLOOD_HIT, {"registBlood": TWIN_BLEED, **loss}),
                            (BACK_BLOOD_HIT, BLOOD_HIT, {"registBlood": BACK_BLEED, **loss}),
                            (TWIN_DRAIN, 6740, {"changeHpRate": TWIN_DRAIN_RATE})):
         diffs = {f for f, v in sp.dump(src).items() if sp.dump(new)[f] != v}
-        assert diffs == set(want) and all(abs(sp.get(new, f) - v) < 1e-5 for f, v in want.items()), (new, diffs)
-    assert sp.get(BACK_BLOOD_HIT, "registBlood") == 20 and sp.get(BLOOD_HIT, "registBlood") == 30
+        differing = {f for f, v in want.items() if abs(sp.get(src, f) - v) > 1e-5}
+        assert diffs == differing and all(abs(sp.get(new, f) - v) < 1e-5 for f, v in want.items()), (new, diffs)
+    assert sp.get(BACK_BLOOD_HIT, "registBlood") == 40 and sp.get(BLOOD_HIT, "registBlood") == 30
+    assert sp.get(BLOOD_HIT, "changeHpPoint") == 100
     assert all(abs(sp.get(r, "changeHpRate") - BLOOD_LOSS_RATE) < 1e-5 and sp.get(r, "changeHpPoint") == BLOOD_LOSS_POINT
                for r in (TWIN_BLOOD_HIT, BACK_BLOOD_HIT, BANKAI_BLEED, MOON_BLEED))
     for i, rid in enumerate(BANKAI_COST):

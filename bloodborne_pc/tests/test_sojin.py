@@ -11,8 +11,23 @@ import unittest
 sys.path.insert(0, str(ROOT / 'scripts'))
 from sojin import save_tool, weapon  # noqa: E402
 import enhancements  # noqa: E402
+from fromsoft import Bnd4, dcx_decompress  # noqa: E402
 
 GAME = Path(os.environ['BB_TEST_GAME_DIR']) if os.environ.get('BB_TEST_GAME_DIR') else None
+
+# Elden Ring-style bleed (2026-11-28): every twin cut adds 40 to the bleed meter and a proc takes
+# 10 % of max HP + 300; Bankai adds 10 a hit, Crimson Moon 40.
+BLEED_ROWS = {2030031: 40, 2030032: 40, 2030104: 10, 2030132: 40}
+LOSS_RATE, LOSS_POINT = 10.0, 300
+DAMAGE_FIELDS = ('atkPhysCorrection', 'atkMagCorrection', 'atkFireCorrection', 'atkThunCorrection')
+POISE_FIELDS = ('atkStamCorrection', 'atkSuperArmorCorrection')
+
+
+def params_of(gameparam):
+    """The Sojin's params of a built (or the dump's) gameparam.parambnd.dcx, by short name."""
+    from bbparam import Param, load_paramdefs
+    gp, defs = Bnd4(dcx_decompress(gameparam)), load_paramdefs()
+    return {name.split('.')[0]: Param(gp.files[gp.index(name)], defs[st]) for name, st in weapon.PARAMS}
 
 
 class SaveToolTests(unittest.TestCase):
@@ -70,6 +85,58 @@ class GameTests(unittest.TestCase):
         self.assertFalse(weapon.has_weapon((self.dvdroot / weapon.GAMEPARAM).read_bytes()))
         with self.assertRaises(weapon.SojinError):   # rows that are there already are never doubled
             weapon.add_params(files[weapon.GAMEPARAM], (self.dvdroot / weapon.TALK).read_bytes())
+
+    @classmethod
+    def built(cls):
+        """The params weapon.make() builds from the dump, as the launcher's layer has them."""
+        if not hasattr(cls, '_built'):
+            cls._built = params_of(weapon.make(cls.dvdroot)[weapon.GAMEPARAM])
+        return cls._built
+
+    def test_twin_cuts_fill_the_bleed_meter_and_a_proc_takes_a_chunk(self):
+        sp = self.built()['SpEffectParam']
+        for rid, bleed in BLEED_ROWS.items():
+            self.assertEqual(sp.get(rid, 'registBlood'), bleed, rid)
+            self.assertAlmostEqual(sp.get(rid, 'changeHpRate'), LOSS_RATE, places=4, msg=rid)
+            self.assertEqual(sp.get(rid, 'changeHpPoint'), LOSS_POINT, rid)
+        for rid in (2030031, 2030032):   # the Chikage's blood hit with only the build-up and the flat loss changed
+            diff = {f for f, v in sp.dump(6400).items() if sp.dump(rid)[f] != v}
+            self.assertEqual(diff, {'registBlood', 'changeHpPoint'}, rid)
+        self.assertEqual((sp.get(6400, 'registBlood'), sp.get(6400, 'changeHpPoint')), (30, 100))   # the Chikage's own
+        bleeding = sorted(r for r in sp.rows if 2030000 <= r <= 2030999 and sp.get(r, 'registBlood') > 0)
+        self.assertEqual(bleeding, sorted(BLEED_ROWS))
+
+    def test_every_twin_cut_carries_the_bleed_and_counts_bloodtinge(self):
+        p = self.built()
+        b, a, bl = p['BehaviorParam_PC'], p['AtkParam_Pc'], p['Bullet']
+        cuts = 0
+        for r in b.rows:   # attack behaviours only: the Crescent (591) and the shockwave fire bullets
+            if b.get(r, 'variationId') != weapon.VAR or b.get(r, 'refType') != 0:
+                continue
+            judge, atk = b.get(r, 'behaviorJudgeId'), b.get(r, 'refId')
+            if not weapon.bleeds(judge):
+                self.assertNotIn(a.get(atk, 'spEffectId1'), BLEED_ROWS, judge)
+                continue
+            cuts += 1
+            self.assertEqual(a.get(atk, 'spEffectId1'), 2030032 if judge in (790, 795) else 2030031, judge)
+            if judge not in (790, 795):   # the cut back to the katana keeps its own attribute
+                self.assertEqual(a.get(atk, 'atkAttribute'), weapon.BLOOD_ATTRIBUTE, judge)
+        self.assertEqual(cuts, 27)
+        self.assertEqual([bl.get(r, 'spEffectId0') for r in (2030010, 2030011)], [2030031, 2030031])
+
+    def test_twin_damage_is_72_percent_of_blade_of_mercy_and_poise_65(self):
+        a = self.built()['AtkParam_Pc']
+        mercy = params_of((self.dvdroot / weapon.GAMEPARAM).read_bytes())['AtkParam_Pc']
+        for twin, source in ((2030400, 400400), (2030500, 400500)):   # R1 and R2, from Blade of Mercy's
+            for f in DAMAGE_FIELDS:
+                self.assertEqual(a.get(twin, f), int(mercy.get(source, f) * 0.72 + 0.5), (twin, f))
+            for f in POISE_FIELDS:
+                self.assertEqual(a.get(twin, f), int(mercy.get(source, f) * 0.65 + 0.5), (twin, f))
+        self.assertEqual(a.get(2030400, 'atkPhysCorrection'), 65)
+
+    def test_the_abilities_self_test_passes(self):
+        import abilities   # sojin/ is on the path once weapon is imported, as weapon.py imports it
+        abilities.self_test()
 
 
 if __name__ == '__main__':

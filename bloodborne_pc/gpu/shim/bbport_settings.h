@@ -169,6 +169,29 @@ inline bool PresentUsesEasu(int mode, unsigned src_w, unsigned src_h, unsigned d
     }
     return src_w <= dst_w && src_h <= dst_h && (src_w < dst_w || src_h < dst_h);
 }
+/// The picture's shape for the frame fit (Presenter::SetExpectedGameSize). Dynamic resolution
+/// gives sizes a few pixels off 16:9 (1708x960 is 1.7792, 2560x1440 is 1.7778): taken as is, the
+/// 4K frame alternated between 3840x2158 and 3840x2160 and was recreated at each change (4.4.3,
+/// 2026-11-28). Within 0.5 % of 16:9 it is 16:9 exactly.
+inline float PresentAspect(unsigned w, unsigned h) {
+    if (!w || !h) {
+        return 16.0f / 9.0f;
+    }
+    const float ratio = static_cast<float>(w) / static_cast<float>(h);
+    const float wide = 16.0f / 9.0f;
+    return ratio > wide * 0.995f && ratio < wide * 1.005f ? wide : ratio;
+}
+/// An output size fitted to `ratio` (width / height): the larger fit that stays inside the output,
+/// rounded to the nearest pixel (a plain cast gave 2159 for 3840 / 1.77778f).
+inline void FitPresentFrame(int out_w, int out_h, float ratio, int& w, int& h) {
+    w = out_w;
+    h = out_h;
+    if (static_cast<float>(out_w) / static_cast<float>(out_h) > ratio) {
+        w = static_cast<int>(static_cast<float>(out_h) * ratio + 0.5f);
+    } else {
+        h = static_cast<int>(static_cast<float>(out_w) / ratio + 0.5f);
+    }
+}
 /// Whether RCAS follows EASU for a present_rcas value (stops; 0 or less is off).
 inline bool PresentUsesRcas(float stops) {
     return stops > 0.0f;
