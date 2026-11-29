@@ -32,7 +32,7 @@ from bbport_readiness import check_readiness, valid_trophy_key
 
 
 def choice_rows(options):
-    return [{'value': str(value), 'text': label[0]} for value, label in options]
+    return [{'value': str(value), 'text': label} for value, label in options]
 
 
 def row(key, label, kind='text', options=None, hint='', enabled=True):
@@ -156,7 +156,7 @@ FIELDS = {
             'Starts clearing old textures and buffers before the chosen amount. This is not a hard VRAM cap; '
             'lower values may cause stutter. Restart the game to apply.'),
         row('show_fps', 'Show FPS counter', 'toggle'),
-        *[row(key, title[0], 'toggle', hint=EFFECT_HINTS.get(key, '')) for key, title, _ in core.EFFECTS],
+        *[row(key, title, 'toggle', hint=EFFECT_HINTS.get(key, '')) for key, title, _ in core.EFFECTS],
     ],
     'Display': [
         row('fps_mode', 'Frame rate', 'choice', core.FPS_MODES),
@@ -206,7 +206,7 @@ FIELDS = {
             hint="Sends the game's 7.1 mix to Dolby Atmos, Windows Sonic or DTS when one is on under "
             "Windows' Spatial sound setting. Off plays stereo, or 5.1 or 7.1 directly on outputs that "
             'have them. Takes effect at the next launch.'),
-        *[row(key, title[0], 'toggle') for key, title, _ in core.EXTRAS[:1]],
+        *[row(key, title, 'toggle') for key, title, _ in core.EXTRAS[:1]],
     ],
     'Controller': [
         row('mouse_camera', 'Mouse camera (click the game window to use it)', 'toggle'),
@@ -220,8 +220,8 @@ FIELDS = {
         row('debug_menu', 'Debug menu', 'toggle'),
     ],
     'Cheats': [
-        *[row(key, title[0], 'toggle') for key, title, _ in core.CHEATS],
-        *[row(key, title[0], 'toggle') for key, title, _ in core.TWEAKS],
+        *[row(key, title, 'toggle') for key, title, _ in core.CHEATS],
+        *[row(key, title, 'toggle') for key, title, _ in core.TWEAKS],
     ],
     'Online': [
         row('online_upnp', 'UPnP', 'toggle',
@@ -251,18 +251,18 @@ FIELDS = {
             'Downloads folder are moved here by themselves.'),
     ],
     'Enhancements': [
-        *[row(key, title[0], 'toggle') for key, title, _ in core.ENHANCEMENTS],
+        *[row(key, title, 'toggle') for key, title, _ in core.ENHANCEMENTS],
         row('ng7_attack_cap', 'NG+7 enemy attack limit', 'choice', core.NG7_ATTACK_CAPS,
             'With NG+7 world on: the most an enemy hits for, over a first playthrough. Enemy health and echoes stay at NG+7.'),
     ],
     'Atlas': [
-        *[row(key, title[0], 'toggle') for key, title, _ in core.ATLAS],
+        *[row(key, title, 'toggle') for key, title, _ in core.ATLAS],
         row('atlas_npc_mode', 'NPC markers', 'choice', core.ATLAS_NPC_MODES),
     ],
     # Launch behaviour (launchDirectly, close_on_play, shortcuts) lives on Home; the update
     # toggle has its own row with "Check now" in Main.qml.
     'Advanced': [
-        row('ui_language', 'Launcher language', 'choice', [('', ('System default',))] + core.UI_LANGUAGES),
+        row('ui_language', 'Launcher language', 'choice', [('', 'System default')] + core.UI_LANGUAGES),
         row('draw_pipe', 'Draw pipeline', 'choice', core.DRAW_PIPE),
         row('readbacks', 'GPU readbacks', 'choice', core.READBACKS),
         row('extra_env', 'Extra environment variables'),

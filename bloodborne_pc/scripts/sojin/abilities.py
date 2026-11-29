@@ -50,8 +50,9 @@ BLOOD_LOSS_RATE, BLOOD_LOSS_POINT = 10.0, 300
 # The transform back to the katana: one more cut of the chain, as a twin cut. Its own row is kept
 # (a co-op partner on older scripts still names 2030032).
 BACK_BLOOD_HIT, BACK_BLEED = 2030032, 40      # copy of 6400, registBlood 30 -> 40
-# 0.4 %/s with Bankai's heal on hit was no risk at all (third play test): 0.6, still under Chikage's.
-TWIN_DRAIN, TWIN_DRAIN_RATE = 2030030, 0.6    # copy of 6740 (the weapon's resident effect), 0.85 -> 0.6 %/s
+# No HP drain on the wielder in blood form (2026-11-29):
+# the weapons have no resident effect, as Blade of Mercy, and row 2030030 (the 0.6 %/s
+# copy of the Chikage's 6740) is no longer made. Bankai, Crimson Moon and Blood Ward still cost HP.
 BLOOD_HITS = (BLOOD_HIT, TWIN_BLOOD_HIT, BACK_BLOOD_HIT)   # blood-hit attacks: twin blades, transform back
 
 # --- Blood Rhythm -------------------------------------------------------------------------------
@@ -257,7 +258,7 @@ def ability_rows():
         "SpEffectParam": sorted(RHYTHM + BANKAI_COST + list(BANKAI_START.values()) +
                                 [BANKAI_POWER, BANKAI_TWIN, BANKAI_LEECH, BANKAI_HEAL, BANKAI_BLEED,
                                  BANKAI_READY, MOON_SURGE, MOON_BLOOD, MOON_BLEED, WARD,
-                                 TWIN_DRAIN, TWIN_BLOOD_HIT, BACK_BLOOD_HIT]),
+                                 TWIN_BLOOD_HIT, BACK_BLOOD_HIT]),
         "Bullet": [CRESCENT_LAUNCH, CRESCENT_FLIGHT, WAVE_BULLET],
         "AtkParam_Pc": sorted([CRESCENT_ATK, WAVE_ATK]),
         "BehaviorParam_PC": sorted([CRESCENT_BEHAVIOR, WAVE_BEHAVIOR]),
@@ -282,12 +283,11 @@ def add_abilities(params):
         assert TEMPLATE[t] in sp.rows, t
     T = TEMPLATE
 
-    # Twin blades: their own blood hit and HP drain (build.py puts them on the weapon) ----------
+    # Twin blades: their own blood hit (weapon.py puts it on the attacks; no HP drain) ----------
     _new(sp, TWIN_BLOOD_HIT, BLOOD_HIT, f"Sojin Chikage: twin blades blood hit (bleed {TWIN_BLEED})",
          registBlood=TWIN_BLEED, changeHpRate=BLOOD_LOSS_RATE, changeHpPoint=BLOOD_LOSS_POINT)
     _new(sp, BACK_BLOOD_HIT, BLOOD_HIT, f"Sojin Chikage: transform back blood hit (bleed {BACK_BLEED})",
          registBlood=BACK_BLEED, changeHpRate=BLOOD_LOSS_RATE, changeHpPoint=BLOOD_LOSS_POINT)
-    _new(sp, TWIN_DRAIN, 6740, "Sojin Chikage: twin blades HP drain", changeHpRate=TWIN_DRAIN_RATE)
     assert not any(sp.get(r, "stateInfo") == READY_STATE for r in sp.rows), "READY_STATE is used"
 
     # Blood Rhythm ------------------------------------------------------------------------------
@@ -606,16 +606,17 @@ def self_test(path=None):
     assert sp.get(BANKAI_HEAL, "effectTargetAttacker") == 1
     assert sp.get(TWIN_BLOOD_HIT, "registBlood") == 40 and sp.get(BANKAI_BLEED, "registBlood") == 10
     assert sp.get(MOON_BLEED, "registBlood") == 40
-    # Nothing but the twin drain takes HP over time (no doubled drain in Bankai).
+    # Nothing takes the wielder's HP over time: no drain in blood form, none in Bankai. HP goes only
+    # to the instant cost bands, and the bleed rows' loss is the target's (on a proc).
     assert [r for r in expected["SpEffectParam"] if sp.get(r, "changeHpRate") > 0 and r not in BANKAI_COST
-            and r not in (TWIN_BLOOD_HIT, BACK_BLOOD_HIT, BANKAI_BLEED, MOON_BLEED)] == [TWIN_DRAIN]
-    # Copies of Chikage's blood hit and drain with only the balance values changed (a value equal to
-    # the source's is no difference: 6400's 10 % is the Sojin's too); every Sojin bleed deals the
+            and r not in (TWIN_BLOOD_HIT, BACK_BLOOD_HIT, BANKAI_BLEED, MOON_BLEED)] == []
+    assert 2030030 not in sp.rows   # the old 0.6 %/s drain row
+    # Copies of Chikage's blood hit with only the balance values changed (a value equal to the
+    # source's is no difference: 6400's 10 % is the Sojin's too); every Sojin bleed deals the
     # Sojin blood loss, Chikage's own 6400 keeps 10 % + 100.
     loss = {"changeHpRate": BLOOD_LOSS_RATE, "changeHpPoint": BLOOD_LOSS_POINT}
     for new, src, want in ((TWIN_BLOOD_HIT, BLOOD_HIT, {"registBlood": TWIN_BLEED, **loss}),
-                           (BACK_BLOOD_HIT, BLOOD_HIT, {"registBlood": BACK_BLEED, **loss}),
-                           (TWIN_DRAIN, 6740, {"changeHpRate": TWIN_DRAIN_RATE})):
+                           (BACK_BLOOD_HIT, BLOOD_HIT, {"registBlood": BACK_BLEED, **loss})):
         diffs = {f for f, v in sp.dump(src).items() if sp.dump(new)[f] != v}
         differing = {f for f, v in want.items() if abs(sp.get(src, f) - v) > 1e-5}
         assert diffs == differing and all(abs(sp.get(new, f) - v) < 1e-5 for f, v in want.items()), (new, diffs)

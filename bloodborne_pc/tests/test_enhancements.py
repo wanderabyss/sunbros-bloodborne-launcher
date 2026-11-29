@@ -61,7 +61,7 @@ class SettingsTests(unittest.TestCase):
             self.assertIn(f"('{key}', ", launcher)
         for key in enhancements.EXPERIMENTAL:  # launcher only, labelled experimental; not the overlay
             self.assertNotIn(f'{{"{key}", ', header)
-            self.assertRegex(launcher, rf"\('{key}', \('[^']*\(experimental")
+            self.assertRegex(launcher, rf"\('{key}', '[^']*\(experimental")
 
 
 class RewriteTests(unittest.TestCase):

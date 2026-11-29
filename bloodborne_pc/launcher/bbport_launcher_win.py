@@ -172,8 +172,8 @@ def script_command(name, *args):
 
 
 # ---------------------------------------------------------------------------------------------
-# Languages: every text is written in English with the Russian next to it; the other
-# languages are in bbport_lang.py, keyed by the English text.
+# Languages: every text is written in English; the other languages are in bbport_lang.py,
+# keyed by the English text.
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bbport_lang
@@ -185,11 +185,9 @@ LANG = 'en'
 WARN = '  ⚠'  # marks a risky choice; the text before it is translated as usual
 
 
-def _(en, ru=None):
+def _(en):
     if en.endswith(WARN):
-        return _(en[:-len(WARN)], ru and ru.removesuffix(WARN)) + WARN
-    if LANG == 'ru':
-        return ru or bbport_lang.table('ru').get(en) or en
+        return _(en[:-len(WARN)]) + WARN
     return bbport_lang.table(LANG).get(en) or en
 
 
@@ -206,41 +204,36 @@ def windows_language():
 # launcher's own settings.json (passed to run.py as environment variables).
 
 EFFECTS = [
-    ('effect_chromatic_aberration', ('Chromatic aberration', 'Хроматическая аберрация'), True),
-    ('effect_dof', ('Depth of field', 'Глубина резкости (DoF)'), True),
-    ('effect_motion_blur', ('Motion blur', 'Размытие в движении'), True),
-    ('effect_ssao', ('Ambient occlusion (SSAO)', 'Затенение SSAO'), True),
-    ('effect_game_aa', ("The game's own anti-aliasing", 'Собственное сглаживание игры'), True),
-    ('effect_dynamic_shadows', ('Shadows of dynamic lights', 'Тени от динамических источников'), True),
-    ('effect_ssr', ('Screen-space reflections (not in the original)', 'Отражения SSR (не было в игре)'), False),
+    ('effect_chromatic_aberration', 'Chromatic aberration', True),
+    ('effect_dof', 'Depth of field', True),
+    ('effect_motion_blur', 'Motion blur', True),
+    ('effect_ssao', 'Ambient occlusion (SSAO)', True),
+    ('effect_game_aa', "The game's own anti-aliasing", True),
+    ('effect_dynamic_shadows', 'Shadows of dynamic lights', True),
+    ('effect_ssr', 'Screen-space reflections (not in the original)', False),
 ]
 EXTRAS = [
-    ('skip_intro', ('Skip the intro logos and movie', 'Пропуск заставок при запуске'), False),
-    ('debug_camera', ('Free camera (hold Cross + L3; keyboard Space + Z)', 'Свободная камера (Cross + L3 / Space + Z)'), False),
-    ('debug_menu', ('Game debug menu (left touchpad / Tab; needs the debug fonts)',
-                    'Debug menu (левый touchpad / Tab; нужны шрифты)'), False),
+    ('skip_intro', 'Skip the intro logos and movie', False),
+    ('debug_camera', 'Free camera (hold Cross + L3; keyboard Space + Z)', False),
+    ('debug_menu', 'Game debug menu (left touchpad / Tab; needs the debug fonts)', False),
 ]
 # Cheats and gameplay tweaks: game patches for 1.09 (patches.py EFFECTS), off by default.
 CHEATS = [
-    ('cheat_no_death', ('Never die (health stops at 1 HP)', 'Бессмертие (здоровье не ниже 1 HP)'), False),
-    ('cheat_stealth', ('Enemies do not see you (unless attacked)', 'Враги не видят вас (пока не атакованы)'), False),
-    ('cheat_silent', ('Enemies do not hear you', 'Враги не слышат вас'), False),
-    ('cheat_rally_no_decay', ('Rally never fades', 'Rally не угасает'), False),
-    ('cheat_enemy_control', ('Control the targeted enemy (R3; L3 to go back; not with the free camera)',
-                             'Управление выбранным врагом (R3; L3 — назад; не вместе со свободной камерой)'), False),
-    ('cheat_no_stamina', ('No stamina use', 'Без расхода выносливости'), False),
-    ('cheat_stamina_out_of_combat', ('No stamina use out of combat (8 s after your last attack or hit)',
-                                     'Без расхода выносливости вне боя (8 с после атаки или удара)'), False),
+    ('cheat_no_death', 'Never die (health stops at 1 HP)', False),
+    ('cheat_stealth', 'Enemies do not see you (unless attacked)', False),
+    ('cheat_silent', 'Enemies do not hear you', False),
+    ('cheat_rally_no_decay', 'Rally never fades', False),
+    ('cheat_enemy_control', 'Control the targeted enemy (R3; L3 to go back; not with the free camera)', False),
+    ('cheat_no_stamina', 'No stamina use', False),
+    ('cheat_stamina_out_of_combat', 'No stamina use out of combat (8 s after your last attack or hit)', False),
 ]
 TWEAKS = [
-    ('tweak_no_rally', ('No Rally (hits do not give health back)', 'Без Rally (удары не возвращают здоровье)'), False),
-    ('tweak_camera_distance', ('Camera further from the character', 'Камера дальше от персонажа'), False),
-    ('tweak_no_camera_rotation', ('No camera auto-rotation while moving', 'Без автоповорота камеры при движении'), False),
-    ('tweak_easy_run', ('Run with less stick tilt (about 70%)', 'Бег при меньшем наклоне стика (около 70%)'), False),
-    ('tweak_circle_confirm', ('Japanese/Asian buttons: Circle confirms and interacts, Cross dodges',
-                              'Японская раскладка: Круг — подтверждение и действие, Крест — уклонение'), False),
-    ('tweak_ragdoll', ('Dark Souls-style ragdoll physics (corpses fly further)',
-                       'Физика тел как в Dark Souls (тела отлетают дальше)'), False),
+    ('tweak_no_rally', 'No Rally (hits do not give health back)', False),
+    ('tweak_camera_distance', 'Camera further from the character', False),
+    ('tweak_no_camera_rotation', 'No camera auto-rotation while moving', False),
+    ('tweak_easy_run', 'Run with less stick tilt (about 70%)', False),
+    ('tweak_circle_confirm', 'Japanese/Asian buttons: Circle confirms and interacts, Cross dodges', False),
+    ('tweak_ragdoll', 'Dark Souls-style ragdoll physics (corpses fly further)', False),
 ]
 # PC enhancements (scripts/enhancements.py, after bbhost): game files made at start; off is the
 # game as it shipped. BB_PC_MIRROR / BB_PC_TWO_INVADERS / BB_PC_REBIRTH / BB_PC_LAMPS /
@@ -248,38 +241,27 @@ TWEAKS = [
 # Hunter's Atlas (MikeTat1988/HuntersAtlas, scripts/atlas.py): the full-screen map, its maps made
 # once from the player's game (Mods & Patches > Prepare maps).
 ATLAS = [
-    ('atlas_enabled', ("Hunter's Atlas: full-screen map (Map in the game's quick menu)",
-                       "Hunter's Atlas: полноэкранная карта (пункт «Карта» в быстром меню)"), False),
-    ('atlas_travel', ('Fast travel to discovered lamps from the map', 'Быстрое перемещение к открытым фонарям'), False),
-    ('atlas_fog', ("Reveal an area's map only after its boss", 'Открывать карту области только после босса'), False),
-    ('atlas_items', ('Pickup markers (vials, Insight, equipment, Coldblood)',
-                     'Метки предметов (флаконы, озарение, снаряжение, отголоски)'), False),
+    ('atlas_enabled', "Hunter's Atlas: full-screen map (Map in the game's quick menu)", False),
+    ('atlas_travel', 'Fast travel to discovered lamps from the map', False),
+    ('atlas_fog', "Reveal an area's map only after its boss", False),
+    ('atlas_items', 'Pickup markers (vials, Insight, equipment, Coldblood)', False),
 ]
-ATLAS_NPC_MODES = [('all', ('All NPCs', 'Все NPC')), ('new_dialogue', ('Only NPCs with new dialogue', 'Только с новыми репликами')),
-                   ('hidden', ('Hidden', 'Скрыты'))]
+ATLAS_NPC_MODES = [('all', 'All NPCs'), ('new_dialogue', 'Only NPCs with new dialogue'),
+                   ('hidden', 'Hidden')]
 ATLAS_DIR = DATA_DIR / 'atlas'
 ENHANCEMENTS = [
-    ('pc_mirror_appearance', ("Hunter's Dream mirror: change appearance",
-                              'Зеркало в Сне охотника: смена внешности'), False),
-    ('pc_two_invaders', ('Two invaders in the late areas (every player needs it)',
-                         'Два захватчика в поздних локациях (нужно всем игрокам)'), False),
-    ('pc_rebirth', ('Rebirth in the Nightmare at the Altar of Despair',
-                    'Перерождение у Алтаря отчаяния'), False),
-    ('pc_enhanced_lamps', ('Lamps: Level Up and Storage at every lit lamp',
-                           'Фонари: повышение уровня и хранилище у каждого фонаря'), False),
-    ('pc_boss_rematches', ('Boss rematches at their lamps (experimental; back up your saves)',
-                           'Повторные бои с боссами у их фонарей (эксперимент; сохраните копию сохранений)'), False),
-    ('pc_sojin_chikage', ("Hunter's Arsenal: Sojin Chikage and Thunderwright's Kirkhammer from the Bath Messengers (every player in a session needs it)",
-                          'Арсенал охотника: Сёдзин Тикагэ и Киркхаммер Громовержца у Посланников в Сне охотника (нужен всем игрокам в сессии)'), False),
-    ('pc_ng7_hammer', ("NG+7 hammer: Stormforged Kirkhammer from the Bath Messengers, stronger stats and Arcane scaling (brings Hunter's Arsenal; every player in a session needs it)",
-                       'Молот НГ+7: Закалённый бурей киркхаммер +10 у Посланников, выше характеристики и влияние таинственного (включает Арсенал охотника; нужен всем игрокам в сессии)'), False),
-    ('pc_ng7_chikage', ("NG+7 Sojin Chikage: Bloodsworn Sojin Chikage from the Bath Messengers, stronger stats and Bloodtinge scaling (brings Hunter's Arsenal; every player in a session needs it)",
-                        'Сёдзин Тикагэ НГ+7: Сёдзин Тикагэ Кровавой клятвы у Посланников, выше характеристики и влияние крови (включает Арсенал охотника; нужен всем игрокам в сессии)'), False),
-    ('pc_ng_plus_7', ("NG+7 world: enemies at full NG+7 strength from the start, every Caryll Rune in the Hunter's Dream (the save keeps its real cycle)",
-                      'Мир НГ+7: враги на полной силе НГ+7 с самого начала, все руны Кэрилла в Сне охотника (в сохранении остаётся настоящий цикл)'), False),
+    ('pc_mirror_appearance', "Hunter's Dream mirror: change appearance", False),
+    ('pc_two_invaders', 'Two invaders in the late areas (every player needs it)', False),
+    ('pc_rebirth', 'Rebirth in the Nightmare at the Altar of Despair', False),
+    ('pc_enhanced_lamps', 'Lamps: Level Up and Storage at every lit lamp', False),
+    ('pc_boss_rematches', 'Boss rematches at their lamps (experimental; back up your saves)', False),
+    ('pc_sojin_chikage', "Hunter's Arsenal: Sojin Chikage and Thunderwright's Kirkhammer from the Bath Messengers (every player in a session needs it)", False),
+    ('pc_ng7_hammer', "NG+7 hammer: Stormforged Kirkhammer from the Bath Messengers, stronger stats and Arcane scaling (brings Hunter's Arsenal; every player in a session needs it)", False),
+    ('pc_ng7_chikage', "NG+7 Sojin Chikage: Bloodsworn Sojin Chikage from the Bath Messengers, stronger stats and Bloodtinge scaling (brings Hunter's Arsenal; every player in a session needs it)", False),
+    ('pc_ng_plus_7', "NG+7 world: enemies at full NG+7 strength from the start, your weapons deal 2x damage, every Caryll Rune in the Hunter's Dream (the save keeps its real cycle)", False),
 ]
 # The most an enemy's attack may be in the NG+7 world, over a first playthrough (scripts/enhancements.py).
-NG7_ATTACK_CAPS = [('off', ("Game's own (up to about 3x)",)), ('2.0', ('2x',)), ('1.5', ('1.5x',)), ('1.2', ('1.2x',))]
+NG7_ATTACK_CAPS = [('off', "Game's own (up to about 3x)"), ('2.0', '2x'), ('1.5', '1.5x'), ('1.2', '1.2x')]
 INI_FLAGS = {'sharpen', 'object_motion', 'show_fps', 'mouse_camera', 'mouse_invert_y', 'mouse_menu', 'mouse_hide_cursor', 'frame_gen_fit_display', 'rt_shadow_half', 'rt_secondary_lights', 'rt_reflections', 'hdr', 'hdr_native',
              *(k for k, _t, _o in EFFECTS + EXTRAS + CHEATS + TWEAKS + ENHANCEMENTS + ATLAS)}
 INI_DEFAULTS = {'upscaler': 'dlss', 'preset': '2', 'sharpen': '1', 'sharpness': '0.50', 'ng7_attack_cap': 'off',
@@ -332,6 +314,9 @@ def app_settings(saved):
     if saved and 'fps_mode' not in saved:
         settings['fps_mode'] = 'uncap'
     normalize_nr(settings)
+    # A language no longer offered (saved by an earlier version): English.
+    if settings['ui_language'] and settings['ui_language'] not in dict(bbport_lang.LANGUAGE_NAMES):
+        settings['ui_language'] = 'en'
     return settings
 
 
@@ -359,12 +344,12 @@ def load_all_saved_settings():
     return saved
 
 
-UPSCALERS = [('dlss', ('DLSS (NVIDIA GeForce RTX)',)),
-             ('fsr4', ('FSR 4 (best quality)', 'FSR 4 (лучшее качество)')),
-             ('fsr411', ('FSR 4.1.1 (experimental, download under Upscaling)', 'FSR 4.1.1 (экспериментально, скачать в «Апскейлинге»)')),
-             ('fsr3', ('FSR 3.1 (every GPU)', 'FSR 3.1 (любая видеокарта)')),
-             ('taa', ('TAA (native resolution anti-aliasing)', 'TAA (нативное сглаживание)')),
-             ('off', ('Off', 'Выключен'))]
+UPSCALERS = [('dlss', 'DLSS (NVIDIA GeForce RTX)'),
+             ('fsr4', 'FSR 4 (best quality)'),
+             ('fsr411', 'FSR 4.1.1 (experimental, download under Upscaling)'),
+             ('fsr3', 'FSR 3.1 (every GPU)'),
+             ('taa', 'TAA (native resolution anti-aliasing)'),
+             ('off', 'Off')]
 # Output / render size per upscaling preset (scripts/patches.py PRESET_SCALES).
 PRESET_SCALE_VALUES = [1.0, 1.5, 1.7, 2.0, 3.0]
 # DLSS model (bbport.ini dlss_model): the choices and their help come from scripts/dlss_models.tsv,
@@ -373,12 +358,12 @@ PRESET_SCALE_VALUES = [1.0, 1.5, 1.7, 2.0, 3.0]
 from bbport_dlss_models import DLSS_MODELS, DLSS_MODEL_HELP  # noqa: E402
 # DLSS 5 neural rendering, experimental (bbport.ini dlss5; gpu/shim/bbport_settings.h): offered on
 # desktop RTX 4080 / 4090 and RTX 50 from the 5070 Ti (bb-gpu-capabilities' "DLSS 5:" line).
-DLSS5_MODES = [('off', ('Off',)), ('on', ('On (experimental)',))]
+DLSS5_MODES = [('off', 'Off'), ('on', 'On (experimental)')]
 # DLSS 5's look (bbport.ini dlss5_detail / dlss5_tone, 0..1; vk_dlss5.h Inputs), in the in-game
 # menu's tenths. Decision D6: Detail (Structure Intensity) at half, Colour change (Tone Intensity)
 # 0, which keeps Bloodborne's grading.
-DLSS5_DETAILS = [(f'{t / 10:.2f}', (f'{t * 10}%' + (' (default)' if t == 5 else ''),)) for t in range(11)]
-DLSS5_TONES = [(f'{t / 10:.2f}', (f'{t * 10}%' + (" (default: the game's colours)" if t == 0 else ''),))
+DLSS5_DETAILS = [(f'{t / 10:.2f}', f'{t * 10}%' + (' (default)' if t == 5 else '')) for t in range(11)]
+DLSS5_TONES = [(f'{t / 10:.2f}', f'{t * 10}%' + (" (default: the game's colours)" if t == 0 else ''))
                for t in range(11)]
 # DLSS 5 through the community route (route A): the player's own
 # ReShade with dlss5-bridge and RenoDX's renodx-dlss5 add-on, and their own nvngx_dlssnr.dll, all
@@ -394,16 +379,16 @@ DLSS5_BRIDGE_ADDON = 'dlss5-bridge.addon64'
 RENODX_SECTION = 'RenoDX.DLSS5'
 # The add-on's own HDR setting, tuned in its panel; no launcher row.
 RENODX_PAPER_WHITE = 'NRPaperWhiteScale'
-NR_ADDON_DEFAULT = ('addon', ("Add-on default",))
-NR_SWITCH = [NR_ADDON_DEFAULT, ('1', ('On',)), ('0', ('Off',))]
+NR_ADDON_DEFAULT = ('addon', "Add-on default")
+NR_SWITCH = [NR_ADDON_DEFAULT, ('1', 'On'), ('0', 'Off')]
 # Up to 2.00: the add-on's own sliders take values above 1 (NR intensity 1.25 applied in game, and
 # its sliders put 1.00 mid-way); 1.00 is its default.
-NR_INTENSITIES = [NR_ADDON_DEFAULT] + [(f'{t / 10:.2f}', (f'{t / 10:.2f}',)) for t in range(21)]
-NR_STRENGTHS = [NR_ADDON_DEFAULT] + [(f'{t / 4:.2f}', (f'{t / 4:.2f}',)) for t in range(-4, 9)]
+NR_INTENSITIES = [NR_ADDON_DEFAULT] + [(f'{t / 10:.2f}', f'{t / 10:.2f}') for t in range(21)]
+NR_STRENGTHS = [NR_ADDON_DEFAULT] + [(f'{t / 4:.2f}', f'{t / 4:.2f}') for t in range(-4, 9)]
 # renodx-dlss5's own labels; it stores the index.
-NR_PRESETS = [NR_ADDON_DEFAULT, ('0', ('Default',)), ('1', ('Preset 1',)), ('2', ('Preset 2',)),
-              ('3', ('Preset 3',))]
-NR_STYLES = [NR_ADDON_DEFAULT, ('0', ('Default',)), ('1', ('Natural',)), ('2', ('Cinematic',))]
+NR_PRESETS = [NR_ADDON_DEFAULT, ('0', 'Default'), ('1', 'Preset 1'), ('2', 'Preset 2'),
+              ('3', 'Preset 3')]
+NR_STYLES = [NR_ADDON_DEFAULT, ('0', 'Default'), ('1', 'Natural'), ('2', 'Cinematic')]
 # settings.json key: (renodx-dlss5 key, the row's options).
 NR_SETTINGS = {
     'nr_upscaling': ('NREnableUpscaling', NR_SWITCH),
@@ -566,17 +551,17 @@ def apply_renodx_nr(app, ini_values, bin_dir=None):
         ini.write_text(new, encoding='utf-8')
     return True
 # How much of the color native HDR rebuilds in highlights (bbport.ini hdr_native_color).
-HDR_NATIVE_COLORS = (('0.00', ('Off', 'Выкл.')), ('0.25', ('Low', 'Низкий')), ('0.50', ('Medium', 'Средний')),
-                     ('1.00', ('Full', 'Полный')))
+HDR_NATIVE_COLORS = (('0.00', 'Off'), ('0.25', 'Low'), ('0.50', 'Medium'),
+                     ('1.00', 'Full'))
 # HDR output's brightness (bbport.ini hdr_white_nits / hdr_peak_nits / hdr_highlight_boost,
 # BB_HDR_WHITE / BB_HDR_PEAK / BB_HDR_BOOST; gpu/shim/bbport_settings.h HdrLevels). '0' takes the
 # display's own level (Windows' SDR content brightness, the display's peak). The defaults are the
 # fixed values the HDR output used before these settings.
-HDR_WHITES = [('0', ("Match Windows' SDR content brightness",))] + [
-    (str(n), (f'{n} nits' + (' (default)' if n == 120 else ''),)) for n in (80, 100, 120, 160, 200, 240, 300, 400, 500, 600, 800)]
-HDR_PEAKS = [('0', ('From the display',))] + [
-    (str(n), (f'{n} nits' + (' (default)' if n == 1000 else ''),)) for n in (400, 600, 800, 1000, 1500, 2000, 4000)]
-HDR_BOOSTS = [('0.00', ('Off',)), ('0.33', ('Low',)), ('0.67', ('Medium',)), ('1.00', ('High (default)',))]
+HDR_WHITES = [('0', "Match Windows' SDR content brightness")] + [
+    (str(n), f'{n} nits' + (' (default)' if n == 120 else '')) for n in (80, 100, 120, 160, 200, 240, 300, 400, 500, 600, 800)]
+HDR_PEAKS = [('0', 'From the display')] + [
+    (str(n), f'{n} nits' + (' (default)' if n == 1000 else '')) for n in (400, 600, 800, 1000, 1500, 2000, 4000)]
+HDR_BOOSTS = [('0.00', 'Off'), ('0.33', 'Low'), ('0.67', 'Medium'), ('1.00', 'High (default)')]
 # gpu/shim/bbport_settings.h HdrWhiteMin/Max, HdrPeakMin/Max.
 HDR_WHITE_LIMITS = (80, 800)
 HDR_PEAK_LIMITS = (400, 4000)
@@ -585,37 +570,37 @@ HDR_PEAK_LIMITS = (400, 4000)
 HDR_INI_WINS = {'hdr_white_nits', 'hdr_peak_nits', 'hdr_native', 'hdr_native_color'}
 # The presenter's scale to the display when the output resolution is below the display's
 # (bbport.ini present_upscale, BB_PRESENT_UPSCALE; gpu/shim/bbport_settings.h PresentUpscale).
-PRESENT_UPSCALES = [('easu', ('FSR 1 EASU (recommended)',)), ('linear', ('Bilinear (old)',))]
+PRESENT_UPSCALES = [('easu', 'FSR 1 EASU (recommended)'), ('linear', 'Bilinear (old)')]
 # FSR 1 RCAS after EASU (bbport.ini present_rcas, BB_PRESENT_RCAS), in FSR's stops: each stop
 # halves the strength, so smaller is sharper; 0 is off and the game reads up to 4.
-PRESENT_RCAS = [('0', ('Off (default)',)), ('2.0', ('Subtle (2.0)',)), ('1.0', ('Light (1.0)',)),
-                ('0.5', ('Medium (0.5)',)), ('0.25', ('Strong (0.25)',))]
+PRESENT_RCAS = [('0', 'Off (default)'), ('2.0', 'Subtle (2.0)'), ('1.0', 'Light (1.0)'),
+                ('0.5', 'Medium (0.5)'), ('0.25', 'Strong (0.25)')]
 # NVIDIA Reflex Low Latency (bbport.ini reflex, gpu/shadps4/video_core/renderer_vulkan/vk_reflex.h).
-REFLEX_MODES = [('off', ('Off',)), ('on', ('On',)), ('boost', ('On + Boost',))]
+REFLEX_MODES = [('off', 'Off'), ('on', 'On'), ('boost', 'On + Boost')]
 # Frames generated between two of the game's (vk_frame_generation.cpp).
-FRAME_GENERATION = [('off', ('Off', 'Выключена')),
+FRAME_GENERATION = [('off', 'Off'),
                     # Short enough for the launcher's card dropdown, which cuts at about 15 characters
                     # (the row's hint in bbport_launcher_backend.py says what each one is).
-                    ('fsr3', ('FSR 3.1 + 4.1.1', 'FSR 3.1 + 4.1.1')),
-                    ('dlss', ('DLSS (RTX 40+)', 'DLSS (RTX 40+)'))]
-FRAME_GEN_MULTIPLIERS = [('2', ('2× (one generated frame)', '2× (один кадр)')),
-                         ('3', ('3× (DLSS on GeForce RTX 50)', '3× (DLSS на GeForce RTX 50)')),
-                         ('4', ('4× (DLSS on GeForce RTX 50)', '4× (DLSS на GeForce RTX 50)'))]
+                    ('fsr3', 'FSR 3.1 + 4.1.1'),
+                    ('dlss', 'DLSS (RTX 40+)')]
+FRAME_GEN_MULTIPLIERS = [('2', '2× (one generated frame)'),
+                         ('3', '3× (DLSS on GeForce RTX 50)'),
+                         ('4', '4× (DLSS on GeForce RTX 50)')]
 # Ray tracing (bbport.ini ray_tracing; gpu/shim/bbport_settings.h RayTracingQuality): one level;
 # Custom uses rt_ao_quality, rt_shadow_quality (RtTier) and rt_ao_strength. The values are
 # written as the game writes them (strength with two decimals).
-RAY_TRACING = [('off', ('Off',)), ('low', ('Low: ambient occlusion',)),
-               ('medium', ('Medium: + short moon shadows',)),
-               ('high', ('High: + longer moon shadows',)),
-               ('ultra', ('Ultra: + sharp, long moon shadows',)),
-               ('custom', ('Custom (the Custom rows below)',))]
-RT_AO_QUALITIES = [('off', ("Off (the game's SSAO)",)), ('low', ('Low: contact shadows only',)),
-                   ('medium', ('Medium: standard',)), ('high', ('High: less shimmer in motion',)),
-                   ('ultra', ('Ultra: also around larger objects',))]
-RT_AO_STRENGTHS = [(f'{v:.2f}', (f'{int(v * 100)}%',)) for v in (0.25, 0.5, 0.75, 1.0, 1.5, 2.0)]
-RT_SHADOW_QUALITIES = [('off', ("Off (the game's shadow map)",)), ('low', ('Low: short',)),
-                       ('medium', ('Medium: longer',)), ('high', ('High: sharper (full resolution)',)),
-                       ('ultra', ('Ultra: long and sharp',))]
+RAY_TRACING = [('off', 'Off'), ('low', 'Low: ambient occlusion'),
+               ('medium', 'Medium: + short moon shadows'),
+               ('high', 'High: + longer moon shadows'),
+               ('ultra', 'Ultra: + sharp, long moon shadows'),
+               ('custom', 'Custom (the Custom rows below)')]
+RT_AO_QUALITIES = [('off', "Off (the game's SSAO)"), ('low', 'Low: contact shadows only'),
+                   ('medium', 'Medium: standard'), ('high', 'High: less shimmer in motion'),
+                   ('ultra', 'Ultra: also around larger objects')]
+RT_AO_STRENGTHS = [(f'{v:.2f}', f'{int(v * 100)}%') for v in (0.25, 0.5, 0.75, 1.0, 1.5, 2.0)]
+RT_SHADOW_QUALITIES = [('off', "Off (the game's shadow map)"), ('low', 'Low: short'),
+                       ('medium', 'Medium: longer'), ('high', 'High: sharper (full resolution)'),
+                       ('ultra', 'Ultra: long and sharp')]
 # The tiers each level traces (bbport_settings.cpp RayTracingTiers): ambient occlusion, moon shadows.
 LEVEL_TIERS = {'off': ('off', 'off'), 'low': ('medium', 'off'), 'medium': ('medium', 'low'),
                'high': ('medium', 'medium'), 'ultra': ('ultra', 'ultra')}
@@ -669,91 +654,90 @@ def migrate_ray_tracing(values, found):
         values['ray_tracing'] = 'custom' if traced else 'off'
     for key in RETIRED_RT_KEYS:
         values.pop(key, None)
-PRESETS = [('0', ('Native AA (×1.0)',)), ('1', ('Quality (×1.5)',)), ('2', ('Balanced (×1.7)',)),
-           ('3', ('Performance (×2)',)), ('4', ('Ultra Performance (×3)',))]
-OUTPUTS = [('1280x720', ('1280 × 720 (Steam Deck)',)), ('1920x1080', ('1920 × 1080',)),
-           ('2560x1440', ('2560 × 1440',)), ('2880x1620', ('2880 × 1620',)),
-           ('3200x1800', ('3200 × 1800',)), ('3840x2160', ('3840 × 2160 (4K)',)),
-           ('1280x800', ('1280 x 800 (16:10)',)), ('1920x1200', ('1920 × 1200 (16:10)',)),
-           ('2560x1080', ('2560 x 1080 (Ultrawide)',)),
-           ('3440x1440', ('3440 x 1440 (Ultrawide)',)), ('5120x1440', ('5120 x 1440 (32:9)',)),
-           ('5120x2160', ('5120 x 2160 (Ultrawide)',)), ('3840x1600', ('3840 x 1600 (Ultrawide)',)),
-           ('3840x1080', ('3840 x 1080 (32:9)',)), ('1080x1920', ('1080 x 1920 (Portrait)',)),
+PRESETS = [('0', 'Native AA (×1.0)'), ('1', 'Quality (×1.5)'), ('2', 'Balanced (×1.7)'),
+           ('3', 'Performance (×2)'), ('4', 'Ultra Performance (×3)')]
+OUTPUTS = [('1280x720', '1280 × 720 (Steam Deck)'), ('1920x1080', '1920 × 1080'),
+           ('2560x1440', '2560 × 1440'), ('2880x1620', '2880 × 1620'),
+           ('3200x1800', '3200 × 1800'), ('3840x2160', '3840 × 2160 (4K)'),
+           ('1280x800', '1280 x 800 (16:10)'), ('1920x1200', '1920 × 1200 (16:10)'),
+           ('2560x1080', '2560 x 1080 (Ultrawide)'),
+           ('3440x1440', '3440 x 1440 (Ultrawide)'), ('5120x1440', '5120 x 1440 (32:9)'),
+           ('5120x2160', '5120 x 2160 (Ultrawide)'), ('3840x1600', '3840 x 1600 (Ultrawide)'),
+           ('3840x1080', '3840 x 1080 (32:9)'), ('1080x1920', '1080 x 1920 (Portrait)'),
            # 4:3 for CRT monitors (issue #34): narrower than 16:9 the camera keeps its vertical
            # view and the HUD stays 16:9, centred (docs/aspect_ratio.md). In game: the custom slot.
-           ('1024x768', ('1024 x 768 (4:3)',)), ('1280x960', ('1280 x 960 (4:3)',)),
-           ('1440x1080', ('1440 x 1080 (4:3)',)), ('1600x1200', ('1600 x 1200 (4:3)',)),
-           ('1920x1440', ('1920 x 1440 (4:3)',))]
+           ('1024x768', '1024 x 768 (4:3)'), ('1280x960', '1280 x 960 (4:3)'),
+           ('1440x1080', '1440 x 1080 (4:3)'), ('1600x1200', '1600 x 1200 (4:3)'),
+           ('1920x1440', '1920 x 1440 (4:3)')]
 # Ultrawide outputs: where the HUD's corner groups go (scripts/hud_layout.py at start).
-HUD_POSITIONS = [('100', ('Screen edges', 'У краёв экрана')), ('75', ('75%',)), ('50', ('Halfway', 'Посередине')),
-                 ('25', ('25%',)), ('0', ('Centred (16:9)', 'По центру (16:9)'))]
+HUD_POSITIONS = [('100', 'Screen edges'), ('75', '75%'), ('50', 'Halfway'),
+                 ('25', '25%'), ('0', 'Centred (16:9)')]
 
 # Seamless co-op: a player's own server over Tailscale (host / invite code) or BBSC's public one.
-COOP_SERVERS = [('tailscale', ("A host's PC over Tailscale (invite code)",)),
-                ('public', ('BBSC public server (play.seamlesshunt.com)',))]
+COOP_SERVERS = [('tailscale', "A host's PC over Tailscale (invite code)"),
+                ('public', 'BBSC public server (play.seamlesshunt.com)')]
 
-LIVE = [('auto', ('Auto (by graphics card)', 'Авто (по видеокарте)')), ('0', ('Off (faster)', 'Выключена (быстрее)')),
-        ('1', ('On (change without restarting)', 'Включена (без перезапуска)'))]
-ANISOTROPY = [('16', ('16x (recommended)', '16x (рекомендуется)')), ('8', ('8x', '8x')), ('4', ('4x', '4x')),
-              ('game', ('As in the game', 'Как в игре'))]
-LODS = [('0', ('As in the game', 'Как в игре')), ('-2', ('Highest (−2)', 'Максимальная (−2)')),
-        ('1', ('Lower (1)', 'Ниже (1)')), ('2', ('Lowest (2)', 'Минимальная (2)'))]
+LIVE = [('auto', 'Auto (by graphics card)'), ('0', 'Off (faster)'),
+        ('1', 'On (change without restarting)')]
+ANISOTROPY = [('16', '16x (recommended)'), ('8', '8x'), ('4', '4x'),
+              ('game', 'As in the game')]
+LODS = [('0', 'As in the game'), ('-2', 'Highest (−2)'),
+        ('1', 'Lower (1)'), ('2', 'Lowest (2)')]
 # 120 and 144: 90 FPS++ with its values for that rate (scripts/patches.py SCALED_FPS). Unlocked froze
 # at the end of Vicar Amelia's intro; settings saved before 120 was the default keep it
 # (app_settings).
-FPS_MODES = [('120', ('120 FPS (recommended)', '120 FPS (рекомендуется)')), ('144', ('144 FPS',)),
-             ('90', ('90 FPS',)), ('60', ('60 FPS',)),
-             ('uncap', ("Unlocked (frame-time patch; can freeze at the end of Vicar Amelia's intro)",
-                        'Без ограничения (патч; может зависнуть в конце заставки Викарии Амелии)')),
-             ('30', ('30 FPS (as on PS4)', '30 FPS (как на PS4)'))]
+FPS_MODES = [('120', '120 FPS (recommended)'), ('144', '144 FPS'),
+             ('90', '90 FPS'), ('60', '60 FPS'),
+             ('uncap', "Unlocked (frame-time patch; can freeze at the end of Vicar Amelia's intro)"),
+             ('30', '30 FPS (as on PS4)')]
 # Fullscreen (BB_FULLSCREEN_MODE; window.cpp, after RafaelHGOliveira's Supermedo PR #68): a
 # borderless window over the desktop, or exclusive (the display switched to its desktop mode).
-FULLSCREEN_MODES = [('borderless', ('Borderless (default)', 'Без рамки (по умолчанию)')),
-                    ('exclusive', ('Exclusive', 'Эксклюзивный'))]
+FULLSCREEN_MODES = [('borderless', 'Borderless (default)'),
+                    ('exclusive', 'Exclusive')]
 # The monitor the game opens on (BB_DISPLAY; window.cpp, after parsifal295's Supermedo PR #66):
 # numbered in the order the game's log lists them ("Display 1: ...").
-DISPLAYS = [('', ('Primary monitor', 'Основной монитор'))] + \
-    [(str(n), (f'Monitor {n}', f'Монитор {n}')) for n in range(1, 5)]
-PRESENT_MODES = [('Mailbox', ('Mailbox (low latency, no tearing)', 'Mailbox (без разрывов)')),
-                 ('Fifo', ('FIFO (VSync)',)), ('FifoRelaxed', ('FIFO Relaxed',)),
-                 ('Immediate', ('Immediate (tearing)', 'Immediate (с разрывами)'))]
-LANGUAGES = [('1', ('English', 'Английский')), ('8', ('Russian', 'Русский')), ('0', ('Japanese', 'Японский')),
-             ('2', ('French', 'Французский')), ('3', ('Spanish', 'Испанский')), ('4', ('German', 'Немецкий')),
-             ('5', ('Italian', 'Итальянский')),
+DISPLAYS = [('', 'Primary monitor')] + \
+    [(str(n), f'Monitor {n}') for n in range(1, 5)]
+PRESENT_MODES = [('Mailbox', 'Mailbox (low latency, no tearing)'),
+                 ('Fifo', 'FIFO (VSync)'), ('FifoRelaxed', 'FIFO Relaxed'),
+                 ('Immediate', 'Immediate (tearing)')]
+LANGUAGES = [('1', 'English'), ('8', 'Russian'), ('0', 'Japanese'),
+             ('2', 'French'), ('3', 'Spanish'), ('4', 'German'),
+             ('5', 'Italian'),
              # The other languages the game ships (dvdroot_ps4/msg), by PS4 system language id.
-             ('17', ('Portuguese (Brazil)', 'Португальский (Бразилия)')),
-             ('7', ('Portuguese (Portugal)', 'Португальский (Португалия)')),
-             ('20', ('Spanish (Latin America)', 'Испанский (Латинская Америка)')),
-             ('18', ('English (UK)', 'Английский (Великобритания)')), ('6', ('Dutch', 'Нидерландский')),
-             ('16', ('Polish', 'Польский')), ('19', ('Turkish', 'Турецкий')), ('12', ('Finnish', 'Финский')),
-             ('13', ('Swedish', 'Шведский')), ('14', ('Danish', 'Датский')), ('15', ('Norwegian', 'Норвежский')),
-             ('9', ('Korean', 'Корейский')), ('10', ('Chinese (Traditional)', 'Китайский (традиционный)')),
-             ('11', ('Chinese (Simplified)', 'Китайский (упрощённый)'))]
+             ('17', 'Portuguese (Brazil)'),
+             ('7', 'Portuguese (Portugal)'),
+             ('20', 'Spanish (Latin America)'),
+             ('18', 'English (UK)'), ('6', 'Dutch'),
+             ('16', 'Polish'), ('19', 'Turkish'), ('12', 'Finnish'),
+             ('13', 'Swedish'), ('14', 'Danish'), ('15', 'Norwegian'),
+             ('9', 'Korean'), ('10', 'Chinese (Traditional)'),
+             ('11', 'Chinese (Simplified)')]
 # Voice tracks apart from the text language (BB_VOICE_LANGUAGE, scripts/language_files.py; after
 # Berleis, Supermedo/bloodborne_pc PR #20): the game's sound/*_<code>.fsb files.
-VOICE_LANGUAGES = [('auto', ('As in the game', 'Как в игре')), ('eng', ('English',)),
-                   ('ptb', ('Português (Brasil)',)), ('ded', ('Deutsch',)),
-                   ('esa', ('Español (América)',)), ('ese', ('Español (España)',)),
-                   ('frf', ('Français',)), ('iti', ('Italiano',)), ('jaj', ('日本語',))]
-DRAW_PIPE = [('', ('Auto (8+ threads)', 'Авто (8+ потоков)')), ('1', ('On', 'Включён')),
-             ('0', ('Off (more stable)', 'Выключен (стабильнее)'))]
-READBACKS = [('', ('Relaxed (default)', 'Relaxed (по умолчанию)')), ('0', ('Off', 'Выключены')),
-             ('2', ('Precise',))]
+VOICE_LANGUAGES = [('auto', 'As in the game'), ('eng', 'English'),
+                   ('ptb', 'Português (Brasil)'), ('ded', 'Deutsch'),
+                   ('esa', 'Español (América)'), ('ese', 'Español (España)'),
+                   ('frf', 'Français'), ('iti', 'Italiano'), ('jaj', '日本語')]
+DRAW_PIPE = [('', 'Auto (8+ threads)'), ('1', 'On'),
+             ('0', 'Off (more stable)')]
+READBACKS = [('', 'Relaxed (default)'), ('0', 'Off'),
+             ('2', 'Precise')]
 # Frame cap of the unlocked mode (BB_FPS_LIMIT). '' leaves the port's own: the display refresh,
 # at most 120, because the game's movement timing breaks above about 120 FPS.
-FRAME_CAPS = [('', ('Auto: display refresh, max 120 (recommended)', 'Авто: частота монитора, макс. 120 (рекомендуется)')),
-              ('60', ('60',)), ('90', ('90',)), ('120', ('120',)), ('144', ('144  ⚠',)), ('165', ('165  ⚠',)),
-              ('240', ('240  ⚠',)), ('0', ('No limit  ⚠', 'Без ограничения  ⚠'))]
+FRAME_CAPS = [('', 'Auto: display refresh, max 120 (recommended)'),
+              ('60', '60'), ('90', '90'), ('120', '120'), ('144', '144  ⚠'), ('165', '165  ⚠'),
+              ('240', '240  ⚠'), ('0', 'No limit  ⚠')]
 # Mouse camera sensitivity in tenths (bbport.ini mouse_sensitivity; 10 = 900 counts per radian).
-MOUSE_SPEEDS = [(str(v), (f'{v / 10:.1f}x',)) for v in (5, 7, 10, 13, 16, 20, 30)]
+MOUSE_SPEEDS = [(str(v), f'{v / 10:.1f}x') for v in (5, 7, 10, 13, 16, 20, 30)]
 # Keyboard movement smoothing (bbport.ini move_smoothing, issue #4): how far the stick swings
 # towards a new WASD direction per 1/60 s, in percent of a full push; 100 is off.
-MOVE_SMOOTHING = [('100', ('Off', 'Выкл.')), ('80', ('Light', 'Слабое')),
-                  ('60', ('Medium (default)', 'Среднее (по умолчанию)')), ('35', ('Strong', 'Сильное'))]
-FRAMES_AHEAD = [('', ('1 (default)', '1 (по умолчанию)')), ('2', ('2',)), ('0', ('Unbounded', 'Без ограничения'))]
-VRAM_BUDGETS = [('', ('Automatic (recommended)', 'Автоматически (рекомендуется)')),
-                ('2560', ('2.5 GB',)), ('3072', ('3 GB',)), ('4096', ('4 GB',)),
-                ('5120', ('5 GB',)), ('6144', ('6 GB',)), ('8192', ('8 GB',))]
+MOVE_SMOOTHING = [('100', 'Off'), ('80', 'Light'),
+                  ('60', 'Medium (default)'), ('35', 'Strong')]
+FRAMES_AHEAD = [('', '1 (default)'), ('2', '2'), ('0', 'Unbounded')]
+VRAM_BUDGETS = [('', 'Automatic (recommended)'),
+                ('2560', '2.5 GB'), ('3072', '3 GB'), ('4096', '4 GB'),
+                ('5120', '5 GB'), ('6144', '6 GB'), ('8192', '8 GB')]
 
 # Graphics presets, after Lantern Launcher's idea (Low to Ultra, recommended from the GPU) but
 # with this port's own settings: only the ones that cost GPU time. The upscaler (DLSS needs an
@@ -1277,8 +1261,8 @@ def server_check(server, webapi, community):
 # protocol, Awaken's port as Supermedo took it in): the pool choice and the Discord sign-in on
 # the Online page, as Supermedo shows them since its 1.8.1. BB_HUNTERS_DREAM=0 hides them.
 HUNTERS_DREAM_POOL = os.environ.get('BB_HUNTERS_DREAM') != '0'
-ONLINE_POOLS = [('shadnet', ('shadNet server (address below)',)),
-                ('huntersdream', ("The Hunter's Dream (Discord sign-in)",))]
+ONLINE_POOLS = [('shadnet', 'shadNet server (address below)'),
+                ('huntersdream', "The Hunter's Dream (Discord sign-in)")]
 # Which build a server sees: shadNet's client version and The Hunter's Dream's client field
 # ("bbport-jgamrot/<version>"). This fork's own name, never an official shadPS4 one.
 CLIENT_VERSION = f'bbport {VERSION}'
@@ -1607,7 +1591,7 @@ class Launcher:
         self.job: GameJob | None = None
         self.downloading = False
         self.output = queue.Queue()
-        self.gpu_text = _('• Checking the graphics card…', '• Проверка видеокарты…')
+        self.gpu_text = _('• Checking the graphics card…')
         self.banner_source: Any = None
         self.banner_image: Any = None
         self.wallpaper_image: Any = None
@@ -1765,10 +1749,10 @@ class Launcher:
         return self.vars[key]
 
     def choice(self, parent, key, store, options, width=38):
-        """A combobox over (value, (english, russian)) pairs, kept in sync with its variable."""
+        """A combobox over (value, English label) pairs, kept in sync with its variable."""
         var = self.var(key, store)
         values = [v for v, _t in options]
-        box = self.ttk.Combobox(parent, values=[_(*text) for _v, text in options],
+        box = self.ttk.Combobox(parent, values=[_(text) for _v, text in options],
                                state='normal' if key == 'output_res' else 'readonly', width=width)
         if var.get() not in values and key != 'output_res':
             var.set(values[0])
@@ -1846,8 +1830,8 @@ class Launcher:
             chosen = self.filedialog.askdirectory(title=prompt, initialdir=var.get() or str(PORT_DIR))
             if chosen:
                 var.set(str(Path(chosen)))
-        ttk.Button(holder, text=_('Browse…', 'Обзор…'), command=browse).pack(side='left', padx=(6, 0))
-        ttk.Button(holder, text=_('Open', 'Открыть'), command=lambda: self.open_path(var.get(), key)).pack(
+        ttk.Button(holder, text=_('Browse…'), command=browse).pack(side='left', padx=(6, 0))
+        ttk.Button(holder, text=_('Open'), command=lambda: self.open_path(var.get(), key)).pack(
             side='left', padx=(6, 0))
         if on_change:
             var.trace_add('write', lambda *_a: on_change())
@@ -1867,7 +1851,7 @@ class Launcher:
                 head.create_rectangle(w-i*self.px(65),0,w-(i-1)*self.px(65),self.px(132),
                                       fill=('#17232b' if i%2 else '#142028'),outline='')
             head.create_rectangle(0,self.px(128),w,self.px(132),fill=BLOOD,outline='')
-            head.create_text(self.px(30),self.px(22),text='BLOODBORNE  /  '+_('OPTIONS','НАСТРОЙКИ'),
+            head.create_text(self.px(30),self.px(22),text='BLOODBORNE  /  '+_('OPTIONS'),
                              anchor='w',fill=GOLD,font=('Segoe UI Semibold',9))
             head.create_text(self.px(30),self.px(60),text=title,anchor='w',fill=TEXT,
                              font=('Segoe UI Semibold',24))
@@ -1891,15 +1875,15 @@ class Launcher:
     # ---- layout ------------------------------------------------------------------------------
     def build(self):
         tk, ttk = self.tk, self.ttk
-        self.nav_items = (('play', '▶', _('Play', 'Играть')),
-                          ('graphics', '▣', _('Graphics', 'Графика')),
-                          ('display', '▤', _('Display & FPS', 'Экран и FPS')),
-                          ('game', '◈', _('Game & effects', 'Игра и эффекты')),
-                          ('cheats', '✦', _('Cheats', 'Читы')),
-                          ('online', '◎', _('Online co-op', 'Онлайн-кооператив')),
-                          ('mods', '▦', _('Mods & patches', 'Моды и патчи')),
-                          ('advanced', '⚙', _('Advanced', 'Дополнительно')),
-                          ('log', '≡', _('Log', 'Журнал')))
+        self.nav_items = (('play', '▶', _('Play')),
+                          ('graphics', '▣', _('Graphics')),
+                          ('display', '▤', _('Display & FPS')),
+                          ('game', '◈', _('Game & effects')),
+                          ('cheats', '✦', _('Cheats')),
+                          ('online', '◎', _('Online co-op')),
+                          ('mods', '▦', _('Mods & patches')),
+                          ('advanced', '⚙', _('Advanced')),
+                          ('log', '≡', _('Log')))
         self.current_page = None
         self.nav_hovered = None
         self.side = tk.Canvas(self.root, bg=BG, width=self.px(254), highlightthickness=0)
@@ -1918,7 +1902,7 @@ class Launcher:
         self.status = tk.Label(bar, text='', bg=BG, fg=MUTED, font=('Segoe UI', 9),
                                anchor='w', justify='left')
         self.status.pack(side='left', padx=self.px(22))
-        self.stop_button = ttk.Button(bar, text=_('Stop game', 'Остановить игру'), command=self.stop, state='disabled')
+        self.stop_button = ttk.Button(bar, text=_('Stop game'), command=self.stop, state='disabled')
         self.stop_button.pack(side='right', padx=self.px(22), pady=self.px(5))
         self.content = tk.Frame(right, bg=PANEL)
         self.content.pack(fill='both', expand=True)
@@ -2057,7 +2041,7 @@ class Launcher:
         except (self.tk.TclError, OSError):
             pass
         c.create_text(83*s,43*s,text='Bloodborne',anchor='w',fill=TEXT,font=('Georgia',14))
-        c.create_text(83*s,68*s,text=_('WINDOWS EDITION','ВЕРСИЯ ДЛЯ WINDOWS'),anchor='w',fill=GOLD,
+        c.create_text(83*s,68*s,text=_('WINDOWS EDITION'),anchor='w',fill=GOLD,
                       font=('Segoe UI Semibold',8))
         c.create_line(26*s,105*s,w-26*s,105*s,fill=LINE)
         for i,(name,icon,title) in enumerate(self.nav_items):
@@ -2081,8 +2065,7 @@ class Launcher:
             c.tag_bind(tag,'<Leave>',lambda _e,n=name: self.nav_hover(n,False))
         c.create_text(28*s,h-76*s,text=f'WINDOWS  ·  v{VERSION}',anchor='w',fill=GOLD,
                       font=('Segoe UI Semibold',9))
-        c.create_text(28*s,h-52*s,text=_('Insert / L3+R3  ·  In-game guide',
-                                         'Insert / L3+R3  ·  Игровое меню'),anchor='w',fill=MUTED,
+        c.create_text(28*s,h-52*s,text=_('Insert / L3+R3  ·  In-game guide'),anchor='w',fill=MUTED,
                       font=('Segoe UI',8))
 
     def nav_hover(self, name, hover):
@@ -2224,10 +2207,9 @@ class Launcher:
                       fill='#070a0e',font=('Georgia',48))
         c.create_text(x,hero_h-self.px(220),text='Bloodborne',anchor='w',
                       fill='#d8c38e',font=('Georgia',48))
-        c.create_text(x,hero_h-self.px(137),text=_('RETURN TO YHARNAM','ВОЗВРАЩЕНИЕ В ЯРНАМ'),anchor='w',
+        c.create_text(x,hero_h-self.px(137),text=_('RETURN TO YHARNAM'),anchor='w',
                       fill=GOLD,font=('Segoe UI Semibold',9))
-        c.create_text(x,hero_h-self.px(111),text=_('Face your nightmares once more.',
-                                                   'Встретьтесь со своими кошмарами вновь.'),anchor='w',
+        c.create_text(x,hero_h-self.px(111),text=_('Face your nightmares once more.'),anchor='w',
                       fill=TEXT,font=('Segoe UI',13))
         play_y = hero_h-self.px(83)
         play_tag='dashboard_play'
@@ -2236,14 +2218,14 @@ class Launcher:
                    '#c15160' if self.play_enabled else '#534349',tags=(play_tag,))
         c.create_text(x+self.px(25),play_y+self.px(25),text='▶',fill=TEXT,
                       font=('Segoe UI Symbol',14),tags=(play_tag,))
-        c.create_text(x+self.px(106),play_y+self.px(25),text=_('PLAY','ИГРАТЬ'),fill=TEXT,
+        c.create_text(x+self.px(106),play_y+self.px(25),text=_('PLAY'),fill=TEXT,
                       font=('Segoe UI Semibold',13),tags=(play_tag,))
         if self.play_enabled:
             self.canvas_action(c,play_tag,self.play)
         options_tag='dashboard_options'
         ox=x+self.px(218)
         round_rect(c,ox,play_y,ox+self.px(176),play_y+self.px(49),8*s,'#222b33','#53616d',tags=(options_tag,))
-        c.create_text(ox+self.px(88),play_y+self.px(25),text=_('⚙   GAME OPTIONS','⚙   НАСТРОЙКИ'),
+        c.create_text(ox+self.px(88),play_y+self.px(25),text=_('⚙   GAME OPTIONS'),
                       fill=TEXT,font=('Segoe UI Semibold',10),tags=(options_tag,))
         self.canvas_action(c,options_tag,lambda:self.show('graphics'))
 
@@ -2267,9 +2249,9 @@ class Launcher:
             c.create_text(left+self.px(46),card_y+self.px(23),text=title,anchor='w',fill=TEXT,
                           font=('Segoe UI Semibold',11))
             c.create_line(left+self.px(16),card_y+self.px(45),right-self.px(16),card_y+self.px(45),fill=LINE)
-        card_title(0,'◈',_('Game status','Состояние игры'))
-        card_title(1,'▣',_('Current setup','Текущие настройки'))
-        card_title(2,'♧',_('Controller & guide','Геймпад и меню'))
+        card_title(0,'◈',_('Game status'))
+        card_title(1,'▣',_('Current setup'))
+        card_title(2,'♧',_('Controller & guide'))
         def line(index,row,label,value=None,color=TEXT,action=None):
             left,right=cards[index]
             y=card_y+self.px(67+row*30)
@@ -2286,40 +2268,40 @@ class Launcher:
                                    fill='',outline='',tags=(tag,))
                 self.canvas_action(c,tag,action)
         info=game_info(self.var('game_dir','app').get())
-        line(0,0,_('Game ready','Игра готова') if info else _('Choose game folder','Выберите папку игры'),
+        line(0,0,_('Game ready') if info else _('Choose game folder'),
              color=SUCCESS if info else '#e1ad65',action=lambda:self.show('game'))
         if info:
-            line(0,1,_('Game version','Версия игры'),info[1],
+            line(0,1,_('Game version'),info[1],
                  SUCCESS if info[1]==PATCH_VERSION else '#e1ad65')
-        line(0,2,self.check_texts.get('saves',_('Checking saves…','Проверка сохранений…')).lstrip('✓• '))
+        line(0,2,self.check_texts.get('saves',_('Checking saves…')).lstrip('✓• '))
         missing=bool(fsr4_missing())
-        line(0,3,_('FSR 4 assets missing  ·  Details →','Нет FSR 4  ·  Подробнее →') if missing
-             else _('FSR 4 assets installed','FSR 4 установлены'),
+        line(0,3,_('FSR 4 assets missing  ·  Details →') if missing
+             else _('FSR 4 assets installed'),
              color='#e1ad65' if missing else SUCCESS,action=(lambda:self.show('graphics')) if missing else None)
         if card_h>self.px(195):
-            line(0,4,_('All 1.09 patches available','Патчи 1.09 доступны') if info and info[1]==PATCH_VERSION
-                 else _('Patch status  ·  Details →','Состояние патчей →'),
+            line(0,4,_('All 1.09 patches available') if info and info[1]==PATCH_VERSION
+                 else _('Patch status  ·  Details →'),
                  color=SUCCESS if info and info[1]==PATCH_VERSION else MUTED,
                  action=lambda:self.show('mods'))
-        line(1,0,_('Resolution','Разрешение'),self.var('output_res','ini').get().replace('x',' × '))
-        fps=dict(FPS_MODES).get(self.var('fps_mode','app').get(),('?',))[0]
-        line(1,1,_('Frame rate','Частота кадров'),fps)
-        upscaler=dict(UPSCALERS).get(self.var('upscaler','ini').get(),('?',))[0].split(' (')[0]
-        line(1,2,_('Upscaling','Апскейлинг'),upscaler,action=lambda:self.show('graphics'))
-        line(1,3,_('Display','Экран'),_('Fullscreen','Полный экран') if self.var('fullscreen','app').get()
-             else _('Windowed','В окне'),action=lambda:self.show('display'))
+        line(1,0,_('Resolution'),self.var('output_res','ini').get().replace('x',' × '))
+        fps=dict(FPS_MODES).get(self.var('fps_mode','app').get(), '?')
+        line(1,1,_('Frame rate'),fps)
+        upscaler=dict(UPSCALERS).get(self.var('upscaler','ini').get(), '?').split(' (')[0]
+        line(1,2,_('Upscaling'),upscaler,action=lambda:self.show('graphics'))
+        line(1,3,_('Display'),_('Fullscreen') if self.var('fullscreen','app').get()
+             else _('Windowed'),action=lambda:self.show('display'))
         if card_h>self.px(195):
             gpu=self.gpu_text.lstrip('✓•✗ ').replace('Graphics card: ','')
             line(1,4,gpu[:41] + ('…' if len(gpu)>41 else ''),color=MUTED)
-        line(2,0,_('Xbox controller connected','Геймпад Xbox подключен') if self.controller_connected()
-             else _('No Xbox controller detected','Геймпад Xbox не найден'),
+        line(2,0,_('Xbox controller connected') if self.controller_connected()
+             else _('No Xbox controller detected'),
              color=SUCCESS if self.controller_connected() else MUTED)
-        line(2,1,_('Insert or L3+R3 opens the guide','Insert или L3+R3 открывает меню'),color=MUTED)
-        line(2,2,_('Mods & patches  →','Моды и патчи  →'),color=GOLD,action=lambda:self.show('mods'))
-        line(2,3,_('Add to Steam  →','Добавить в Steam  →'),color=GOLD,action=self.add_to_steam)
+        line(2,1,_('Insert or L3+R3 opens the guide'),color=MUTED)
+        line(2,2,_('Mods & patches  →'),color=GOLD,action=lambda:self.show('mods'))
+        line(2,3,_('Add to Steam  →'),color=GOLD,action=self.add_to_steam)
         if card_h>self.px(195):
-            line(2,4,_('Online co-op enabled','Кооператив включён') if self.var('online','app').get()
-                 else _('Playing offline','Игра офлайн'),color=MUTED,action=lambda:self.show('online'))
+            line(2,4,_('Online co-op enabled') if self.var('online','app').get()
+                 else _('Playing offline'),color=MUTED,action=lambda:self.show('online'))
         banner_y=card_y+card_h+self.px(12)
         if banner_y+self.px(55)<h:
             footer_height=h-self.px(10)-banner_y
@@ -2329,11 +2311,10 @@ class Launcher:
                 c.create_image(margin,banner_y,image=footer,anchor='nw')
             round_rect(c,margin,banner_y,w-margin,h-self.px(10),10*s,'','#63707a')
             c.create_text(margin+self.px(19),banner_y+self.px(21),
-                          text=_('THE HUNT CONTINUES','ОХОТА ПРОДОЛЖАЕТСЯ'),anchor='w',fill=GOLD,
+                          text=_('THE HUNT CONTINUES'),anchor='w',fill=GOLD,
                           font=('Segoe UI Semibold',9))
             c.create_text(margin+self.px(19),banner_y+self.px(43),
-                          text=_('Return to Yharnam. Your saves stay with your game installation.',
-                                 'Вернитесь в Ярнам. Сохранения остаются в установленной игре.'),
+                          text=_('Return to Yharnam. Your saves stay with your game installation.'),
                           anchor='w',fill=TEXT,font=('Georgia',12))
             c.create_text(w-margin-self.px(20),banner_y+self.px(34),text='→',anchor='e',fill=GOLD,
                           font=('Segoe UI',19))
@@ -2353,33 +2334,24 @@ class Launcher:
 
     def build_graphics(self):
         ttk = self.ttk
-        f = self.scrolled_page('graphics', _('Graphics', 'Графика'),
-                               _('Stored in bbport.ini; the in-game menu (Insert or L3+R3) changes the same values.',
-                                 'Хранится в bbport.ini; в игре меняется через меню (Insert или L3+R3).'))
-        self.section(f, _('Upscaling', 'Апскейлинг'), top=4)
-        self.row(f, _('Upscaler', 'Апскейлер'), self.choice(f, 'upscaler', 'ini', UPSCALERS),
+        f = self.scrolled_page('graphics', _('Graphics'),
+                               _('Stored in bbport.ini; the in-game menu (Insert or L3+R3) changes the same values.'))
+        self.section(f, _('Upscaling'), top=4)
+        self.row(f, _('Upscaler'), self.choice(f, 'upscaler', 'ini', UPSCALERS),
                  _("Temporal upscaling with the game's own motion vectors. FSR 4 needs its assets (below) and "
-                   'a GPU with INT8 dot products; otherwise the game falls back to FSR 3.1 by itself.',
-                   'Временной апскейлинг с векторами движения игры. FSR 4 нужны ассеты (ниже) и GPU с INT8; '
-                   'иначе игра сама переключится на FSR 3.1.'))
-        self.row(f, _('Quality preset', 'Пресет'), self.choice(f, 'preset', 'ini', PRESETS),
-                 _('Render scale per axis: Quality renders at 1/1.5 of the output size.',
-                   'Масштаб рендера по каждой оси: Quality рисует в 1/1.5 размера вывода.'))
-        self.row(f, _('Output resolution', 'Разрешение вывода'), self.choice(f, 'output_res', 'ini', OUTPUTS),
-                 _('Choose a preset or type WxH (even dimensions, 256x144 through 7680x4320).',
-                   'Что выдаёт апскейлер; интерфейс рисуется в этом же размере.'))
-        self.row(f, _('HUD position (ultrawide)', 'Положение интерфейса (21:9)'),
+                   'a GPU with INT8 dot products; otherwise the game falls back to FSR 3.1 by itself.'))
+        self.row(f, _('Quality preset'), self.choice(f, 'preset', 'ini', PRESETS),
+                 _('Render scale per axis: Quality renders at 1/1.5 of the output size.'))
+        self.row(f, _('Output resolution'), self.choice(f, 'output_res', 'ini', OUTPUTS),
+                 _('Choose a preset or type WxH (even dimensions, 256x144 through 7680x4320).'))
+        self.row(f, _('HUD position (ultrawide)'),
                  self.choice(f, 'hud_position', 'ini', HUD_POSITIONS),
                  _('21:9 and 32:9 outputs: health, items and Blood Echoes at the screen edges, or in the '
-                   'centred 16:9 area as on a 16:9 screen.',
-                   'Для 21:9 и 32:9: здоровье, предметы и Отголоски крови у краёв экрана или в центральной '
-                   'области 16:9, как на обычном экране.'))
-        self.row(f, _('Live resolution changes', 'Смена разрешения на лету'), self.choice(f, 'live_resolution', 'ini', LIVE),
+                   'centred 16:9 area as on a 16:9 screen.'))
+        self.row(f, _('Live resolution changes'), self.choice(f, 'live_resolution', 'ini', LIVE),
                  _('Off: outputs other than 1080p are set by a patch at start (fastest; changing them in the '
-                   'game restarts it). On: change output and preset in the game without a restart, at a cost.',
-                   'Выкл.: разрешения кроме 1080p задаются патчем при запуске (быстрее). Вкл.: менять в игре '
-                   'без перезапуска, но медленнее.'))
-        self.check(f, 'sharpen', 'ini', _('Sharpening (RCAS)', 'Резкость (RCAS)'))
+                   'game restarts it). On: change output and preset in the game without a restart, at a cost.'))
+        self.check(f, 'sharpen', 'ini', _('Sharpening (RCAS)'))
         holder = ttk.Frame(f)
         ttk.Scale(holder, from_=0.0, to=2.0, variable=self.var('sharpness', 'ini'), length=300).pack(side='left')
         value = ttk.Label(holder, width=5)
@@ -2387,148 +2359,120 @@ class Launcher:
         show = lambda *_a: value.configure(text=f'{self.vars["sharpness"].get():.2f}')
         self.vars['sharpness'].trace_add('write', show)
         show()
-        self.row(f, _('Sharpness', 'Сила резкости'), holder)
-        self.check(f, 'object_motion', 'ini', _('Object motion vectors', 'Векторы движения объектов'),
-                   _('Less ghosting on characters, cloth and weapons; costs about 10% FPS.',
-                     'Меньше гостинга на персонажах и одежде; стоит около 10% FPS.'))
-        self.section(f, _('Frame generation', 'Генерация кадров'))
-        self.row(f, _('Frame generation', 'Генерация кадров'),
+        self.row(f, _('Sharpness'), holder)
+        self.check(f, 'object_motion', 'ini', _('Object motion vectors'),
+                   _('Less ghosting on characters, cloth and weapons; costs about 10% FPS.'))
+        self.section(f, _('Frame generation'))
+        self.row(f, _('Frame generation'),
                  self.choice(f, 'frame_gen', 'ini', FRAME_GENERATION),
                  _('Frames made between two of the game\'s: 60 FPS on screen becomes 120. Needs a display with '
                    'that refresh rate (120 Hz or more at 60 FPS); it pauses when the display cannot show the extra '
                    'frames. Adds a little input latency. Menus and movies are not generated. DLSS needs a GeForce '
-                   'RTX 40 or newer, otherwise FSR 3.1 is used.',
-                   'Кадры между двумя кадрами игры: 60 FPS на экране становятся 120. Нужен монитор с такой '
-                   'частотой (120 Гц и выше при 60 FPS); иначе генерация приостанавливается. Немного добавляет '
-                   'задержку ввода. Меню и ролики не генерируются. DLSS нужна GeForce RTX 40 или новее, иначе '
-                   'используется FSR 3.1.'))
-        self.row(f, _('Multiplier', 'Множитель'),
+                   'RTX 40 or newer, otherwise FSR 3.1 is used.'))
+        self.row(f, _('Multiplier'),
                  self.choice(f, 'frame_gen_multiplier', 'ini', FRAME_GEN_MULTIPLIERS),
-                 _('FSR 3.1 makes one frame (2×); DLSS on a GeForce RTX 50 up to three (4×).',
-                   'FSR 3.1 делает один кадр (2×); DLSS на GeForce RTX 50 — до трёх (4×).'))
-        self.check(f, 'frame_gen_fit_display', 'ini', _('Fit to display refresh', 'Под частоту монитора'),
+                 _('FSR 3.1 makes one frame (2×); DLSS on a GeForce RTX 50 up to three (4×).'))
+        self.check(f, 'frame_gen_fit_display', 'ini', _('Fit to display refresh'),
                    _('On: no more frames than the display shows (an uncapped game gets fewer generated frames, and '
-                     'the GPU does less). Off: the multiplier as chosen.',
-                     'Вкл.: не больше кадров, чем показывает монитор (при снятом ограничении FPS генерируется меньше, '
-                     'видеокарта меньше нагружена). Выкл.: множитель как выбран.'))
-        self.section(f, _('FSR 4 assets', 'Ассеты FSR 4'))
+                     'the GPU does less). Off: the multiplier as chosen.'))
+        self.section(f, _('FSR 4 assets'))
         self.fsr4_label = ttk.Label(f, text='', wraplength=self.px(640), justify='left')
         self.fsr4_label.grid(row=self.next_row(f), column=0, columnspan=2, sticky='w')
         holder = ttk.Frame(f)
         holder.grid(row=self.next_row(f), column=0, columnspan=2, sticky='w', pady=(8, 0))
-        self.fsr4_button = ttk.Button(holder, text=_('Download FSR 4 assets', 'Скачать ассеты FSR 4'),
+        self.fsr4_button = ttk.Button(holder, text=_('Download FSR 4 assets'),
                                       command=self.download_fsr4)
         self.fsr4_button.pack(side='left')
         self.fsr4_progress = ttk.Progressbar(holder, length=280, maximum=len(fsr4_files()))
         self.fsr4_progress.pack(side='left', padx=12)
         self.note(f, _("From FireBurn/Q2RTX on GitHub (built from AMD's MIT-licensed FidelityFX source), "
-                       'about 45 MB, into the fsr4_shaders folder of the port.',
-                       'С GitHub FireBurn/Q2RTX (собраны из MIT-исходников AMD FidelityFX), около 45 МБ, '
-                       'в папку fsr4_shaders порта.'), top=6)
-        self.section(f, _('FSR 4.1.1 (experimental)', 'FSR 4.1.1 (экспериментально)'))
+                       'about 45 MB, into the fsr4_shaders folder of the port.'), top=6)
+        self.section(f, _('FSR 4.1.1 (experimental)'))
         self.fsr4vk_label = ttk.Label(f, text='', wraplength=self.px(640), justify='left')
         self.fsr4vk_label.grid(row=self.next_row(f), column=0, columnspan=2, sticky='w')
         holder = ttk.Frame(f)
         holder.grid(row=self.next_row(f), column=0, columnspan=2, sticky='w', pady=(8, 0))
-        self.fsr4vk_button = ttk.Button(holder, text=_('Download FSR 4.1.1', 'Скачать FSR 4.1.1'),
+        self.fsr4vk_button = ttk.Button(holder, text=_('Download FSR 4.1.1'),
                                         command=self.download_fsr4vk)
         self.fsr4vk_button.pack(side='left')
         self.fsr4vk_progress = ttk.Progressbar(holder, length=280, maximum=100)
         self.fsr4vk_progress.pack(side='left', padx=12)
         self.note(f, _('fsr4vk v0.4.3 (github.com/dvj5411/fsr4vk, GPLv3) with the AMD Windows driver fix, '
                        "about 14 MB from 0xCydral/bloodborne_pc's release, SHA-256 checked. The game loads it "
-                       'as a separate program. Then choose FSR 4.1.1 as the upscaler. On NVIDIA it runs up to 1920×1080 output (above that it loses the GPU, so FSR 3.1 is used); frame generation works with it.',
-                       'fsr4vk v0.4.3 (github.com/dvj5411/fsr4vk, GPLv3) с исправлением для драйвера AMD, '
-                       'около 14 МБ из релиза 0xCydral/bloodborne_pc, с проверкой SHA-256. Игра загружает его '
-                       'как отдельную программу. Затем выберите апскейлер FSR 4.1.1. На NVIDIA работает до вывода 1920×1080 (выше — сбой GPU, поэтому используется FSR 3.1); генерация кадров с ним работает.'), top=6)
-        self.section(f, _('Detail', 'Детализация'))
-        self.row(f, _('Model detail (LOD)', 'Детализация моделей'), self.choice(f, 'model_lod', 'ini', LODS),
-                 _('A game patch (game version 1.09).', 'Патч игры (версия 1.09).'))
-        self.row(f, _('Video memory pressure target', 'Порог видеопамяти'),
+                       'as a separate program. Then choose FSR 4.1.1 as the upscaler. On NVIDIA it runs up to 1920×1080 output (above that it loses the GPU, so FSR 3.1 is used); frame generation works with it.'), top=6)
+        self.section(f, _('Detail'))
+        self.row(f, _('Model detail (LOD)'), self.choice(f, 'model_lod', 'ini', LODS),
+                 _('A game patch (game version 1.09).'))
+        self.row(f, _('Video memory pressure target'),
                  self.choice(f, 'vram_budget_mb', 'app', VRAM_BUDGETS),
                  _('Starts clearing old textures and buffers before this amount. This is not a hard cap; '
-                   'lower values can cause stutter. Restart the game to apply.',
-                   'Начинает освобождать старые текстуры и буферы до этого объёма. Это не жёсткий предел; '
-                   'низкие значения могут вызвать рывки. Перезапустите игру.'))
-        self.check(f, 'show_fps', 'ini', _('Show the FPS counter', 'Показывать FPS'))
+                   'lower values can cause stutter. Restart the game to apply.'))
+        self.check(f, 'show_fps', 'ini', _('Show the FPS counter'))
 
     def build_display(self):
         ttk = self.ttk
-        f = self.scrolled_page('display', _('Display & FPS', 'Экран и FPS'),
-                               _('Applied when the game starts.', 'Применяется при запуске игры.'))
+        f = self.scrolled_page('display', _('Display & FPS'),
+                               _('Applied when the game starts.'))
         self.version_warning(f)
-        self.section(f, _('Frame rate', 'Частота кадров'), top=4)
-        self.row(f, _('Frame rate', 'Режим'), self.choice(f, 'fps_mode', 'app', FPS_MODES),
+        self.section(f, _('Frame rate'), top=4)
+        self.row(f, _('Frame rate'), self.choice(f, 'fps_mode', 'app', FPS_MODES),
                  _("Community patches for game version 1.09. Unlocked makes the game use the real frame time. "
-                   'Other game versions always run at 30 FPS (the patches would corrupt them).',
-                   'Патчи сообщества для версии 1.09. «Без ограничения» — игра использует реальное время кадра. '
-                   'Другие версии всегда работают в 30 FPS.'))
-        self.row(f, _('Frame cap (unlocked mode)', 'Ограничение FPS (режим без ограничения)'),
+                   'Other game versions always run at 30 FPS (the patches would corrupt them).'))
+        self.row(f, _('Frame cap (unlocked mode)'),
                  self.choice(f, 'frame_cap', 'app', FRAME_CAPS),
                  _("Above about 120 FPS the game's movement timing breaks (running and rolling get slower, "
-                   'physics and animations can glitch): higher caps are at your own risk.',
-                   'Выше ~120 FPS ломается тайминг движения игры (бег и перекаты замедляются, возможны '
-                   'сбои физики и анимаций): более высокие значения — на ваш риск.'))
-        self.row(f, _('Frames ahead of the GPU', 'Кадров впереди GPU'), self.choice(f, 'frames_ahead', 'app', FRAMES_AHEAD),
-                 _('1 keeps frame pacing even; more can raise FPS when the graphics card is the limit.',
-                   '1 — ровная подача кадров; больше может поднять FPS, если упирается в видеокарту.'))
-        self.section(f, _('Window', 'Окно'))
-        self.check(f, 'fullscreen', 'app', _('Fullscreen', 'Полноэкранный режим'))
-        self.row(f, _('Fullscreen type', 'Тип полного экрана'), self.choice(f, 'fullscreen_mode', 'app', FULLSCREEN_MODES),
-                 _('Exclusive switches the display to its own mode: notifications and other windows do not show over the game.',
-                   'Эксклюзивный переключает монитор в собственный режим: уведомления и другие окна не видны поверх игры.'))
-        self.row(f, _('Monitor', 'Монитор'), self.choice(f, 'display', 'app', DISPLAYS),
-                 _('The monitor the game window and fullscreen go to, in the order the game log lists them.',
-                   'Монитор для окна и полного экрана игры, в порядке списка в журнале игры.'))
-        self.row(f, _('Presentation', 'Режим показа кадров'), self.choice(f, 'present_mode', 'app', PRESENT_MODES))
-        self.check(f, 'hdr', 'app', _('Allow HDR output', 'Разрешить HDR'),
-                   _('When HDR is on in Windows and the display supports it.',
-                     'Если HDR включён в Windows и монитор его поддерживает.'))
+                   'physics and animations can glitch): higher caps are at your own risk.'))
+        self.row(f, _('Frames ahead of the GPU'), self.choice(f, 'frames_ahead', 'app', FRAMES_AHEAD),
+                 _('1 keeps frame pacing even; more can raise FPS when the graphics card is the limit.'))
+        self.section(f, _('Window'))
+        self.check(f, 'fullscreen', 'app', _('Fullscreen'))
+        self.row(f, _('Fullscreen type'), self.choice(f, 'fullscreen_mode', 'app', FULLSCREEN_MODES),
+                 _('Exclusive switches the display to its own mode: notifications and other windows do not show over the game.'))
+        self.row(f, _('Monitor'), self.choice(f, 'display', 'app', DISPLAYS),
+                 _('The monitor the game window and fullscreen go to, in the order the game log lists them.'))
+        self.row(f, _('Presentation'), self.choice(f, 'present_mode', 'app', PRESENT_MODES))
+        self.check(f, 'hdr', 'app', _('Allow HDR output'),
+                   _('When HDR is on in Windows and the display supports it.'))
 
     def build_game(self):
-        f = self.scrolled_page('game', _('Game & effects', 'Игра и эффекты'),
-                               _('Your game dump, saves and the game patches.', 'Дамп игры, сохранения и патчи игры.'))
-        self.section(f, _('Game', 'Игра'), top=4)
-        self.folder(f, 'game_dir', _('Game folder', 'Папка игры'),
-                    _('Choose the folder with eboot.bin', 'Выберите папку с eboot.bin'),
+        f = self.scrolled_page('game', _('Game & effects'),
+                               _('Your game dump, saves and the game patches.'))
+        self.section(f, _('Game'), top=4)
+        self.folder(f, 'game_dir', _('Game folder'),
+                    _('Choose the folder with eboot.bin'),
                     _('Your own dump of CUSA03173 (eboot.bin, sce_module, sce_sys, dvdroot_ps4); version 1.09 '
-                      'for the community patches.', 'Ваш дамп CUSA03173 (eboot.bin, sce_module, sce_sys, '
-                      'dvdroot_ps4); версия 1.09 для патчей сообщества.'), on_change=self.game_changed)
-        self.folder(f, 'user_dir', _('Saves folder', 'Папка сохранений'),
-                    _('Choose the saves folder', 'Выберите папку сохранений'),
-                    _('Empty: {} (shader caches are kept there too).',
-                      'Пусто: {} (там же кэш шейдеров).').format(DATA_DIR / 'user'), on_change=self.refresh_status)
+                      'for the community patches.'), on_change=self.game_changed)
+        self.folder(f, 'user_dir', _('Saves folder'),
+                    _('Choose the saves folder'),
+                    _('Empty: {} (shader caches are kept there too).').format(DATA_DIR / 'user'), on_change=self.refresh_status)
         self.folder(f, 'dlc_dir', _('DLC folder'), _('Choose the DLC folder'),
                     _('Your dumped add-ons, one folder each named like SPEXPANSIONDLC03 (The Old Hunters). '
                       'Only needed with a base-game dump; the Game of the Year edition (CUSA03173) has it.'))
-        self.row(f, _('Game language', 'Язык игры'), self.choice(f, 'language', 'app', LANGUAGES))
-        self.row(f, _('Voice language', 'Язык озвучки'), self.choice(f, 'voice_language', 'app', VOICE_LANGUAGES),
-                 _('As in the game uses the original voice setting; other choices use available tracks.',
-                   '«Как в игре» оставляет исходную озвучку; другие варианты берут доступные дорожки.'))
-        self.row(f, _('Player name', 'Имя игрока'), self.ttk.Entry(f, textvariable=self.var('player_name', 'app'), width=30),
-                 _('Where the game shows the PSN name; empty: the default.', 'Где игра показывает имя PSN; пусто — по умолчанию.'))
-        self.section(f, _('Effects', 'Эффекты'))
+        self.row(f, _('Game language'), self.choice(f, 'language', 'app', LANGUAGES))
+        self.row(f, _('Voice language'), self.choice(f, 'voice_language', 'app', VOICE_LANGUAGES),
+                 _('As in the game uses the original voice setting; other choices use available tracks.'))
+        self.row(f, _('Player name'), self.ttk.Entry(f, textvariable=self.var('player_name', 'app'), width=30),
+                 _('Where the game shows the PSN name; empty: the default.'))
+        self.section(f, _('Effects'))
         self.version_warning(f)
         for key, title, _on in EFFECTS:
-            self.check(f, key, 'ini', _(*title))
-        self.section(f, _('Extras', 'Дополнительно'))
+            self.check(f, key, 'ini', _(title))
+        self.section(f, _('Extras'))
         for key, title, _on in EXTRAS:
-            self.check(f, key, 'ini', _(*title))
-        self.note(f, _('Effects and extras are game patches for version 1.09, applied at start.',
-                       'Эффекты и дополнения — патчи игры для версии 1.09, применяются при запуске.'))
+            self.check(f, key, 'ini', _(title))
+        self.note(f, _('Effects and extras are game patches for version 1.09, applied at start.'))
 
     def build_cheats(self):
-        f = self.scrolled_page('cheats', _('Cheats', 'Читы'),
+        f = self.scrolled_page('cheats', _('Cheats'),
                                _('Game patches for version 1.09, applied at start. Leave them off for a normal '
-                                 'play-through.', 'Патчи игры для версии 1.09, применяются при запуске. Для обычного '
-                                 'прохождения оставьте их выключенными.'))
+                                 'play-through.'))
         self.version_warning(f)
-        self.section(f, _('Cheats', 'Читы'), top=4)
+        self.section(f, _('Cheats'), top=4)
         for key, title, _on in CHEATS:
-            self.check(f, key, 'ini', _(*title))
-        self.section(f, _('Gameplay tweaks', 'Изменения игрового процесса'))
+            self.check(f, key, 'ini', _(title))
+        self.section(f, _('Gameplay tweaks'))
         for key, title, _on in TWEAKS:
-            self.check(f, key, 'ini', _(*title))
+            self.check(f, key, 'ini', _(title))
         # Enemy control and the free camera share their buttons: one at a time.
         control, camera = self.var('cheat_enemy_control', 'ini'), self.var('debug_camera', 'ini')
         control.trace_add('write', lambda *_a: control.get() and camera.set(False))
@@ -2543,10 +2487,7 @@ class Launcher:
                    _('Off: the game stays offline, as before.'))
         self.note(f, _('Heads-up: the public shadPS4 server (srv.shadps4.net) currently signs this port out '
                        '("doesn\'t accept your shadPS4 build"), since its 14 October 2026 update. To play together, '
-                       'use seamless co-op on a server one of you runs, or a private shadNet server.',
-                       'Внимание: публичный сервер shadPS4 (srv.shadps4.net) сейчас отключает этот порт '
-                       '("doesn\'t accept your shadPS4 build") после обновления 14 октября 2026. Для совместной игры '
-                       'используйте бесшовный кооператив на сервере одного из вас или частный сервер shadNet.'))
+                       'use seamless co-op on a server one of you runs, or a private shadNet server.'))
         self.var('online', 'app').trace_add('write', lambda *_a: self.refresh_status())
         if HUNTERS_DREAM_POOL:
             self.build_hunters_dream(f)
@@ -2643,76 +2584,67 @@ class Launcher:
                        "bbhost and The Hunter's Dream are by droogie. Seamless co-op does not use it."))
 
     def build_mods(self):
-        f = self.scrolled_page('mods', _('Mods & patches', 'Моды и патчи'),
-                               _('The game files are never changed: mods are layered over them at start.',
-                                 'Файлы игры не меняются: моды накладываются при запуске.'))
-        self.section(f, _('Mods', 'Моды'), top=4)
-        self.check(f, 'mods_enabled', 'app', _('Load mods', 'Загружать моды'),
-                   _('Loose-file mods, each in its own folder (with dvdroot_ps4, or chr\\, parts\\ … directly).',
-                     'Моды из файлов, каждый в своей папке (с dvdroot_ps4 или chr\\, parts\\ … напрямую).'))
-        self.folder(f, 'mods_dir', _('Mods folder', 'Папка модов'), _('Choose the mods folder', 'Выберите папку модов'),
-                    _('Empty: {}', 'Пусто: {}').format(DATA_DIR / 'mods'), on_change=self.refresh_lists)
+        f = self.scrolled_page('mods', _('Mods & patches'),
+                               _('The game files are never changed: mods are layered over them at start.'))
+        self.section(f, _('Mods'), top=4)
+        self.check(f, 'mods_enabled', 'app', _('Load mods'),
+                   _('Loose-file mods, each in its own folder (with dvdroot_ps4, or chr\\, parts\\ … directly).'))
+        self.folder(f, 'mods_dir', _('Mods folder'), _('Choose the mods folder'),
+                    _('Empty: {}').format(DATA_DIR / 'mods'), on_change=self.refresh_lists)
         self.mods_frame = self.ttk.Frame(f)
         self.mods_frame.grid(row=self.next_row(f), column=0, columnspan=2, sticky='we', pady=(8, 0))
         self.section(f, _('PC gameplay enhancements'))
         for key, title, _on in ENHANCEMENTS:
-            self.check(f, key, 'ini', _(*title))
+            self.check(f, key, 'ini', _(title))
         self.note(f, _('Made from your own game files at launch. Restart to apply; Load mods is not required.'))
         self.note(f, _('Boss rematches: a defeated boss\'s own lamp offers a rematch for one Insight. Tested in '
-                       'play on the Cleric Beast; the other 18 are new.', 'Повторные бои: фонарь побеждённого босса '
-                       'предлагает бой заново за одно озарение. В игре проверен Чудовище-священник; остальные 18 новые.'))
-        self.section(f, _('Third-party patches', 'Сторонние патчи'))
-        self.folder(f, 'patches_dir', _('Patches folder', 'Папка патчей'), _('Choose the patches folder', 'Выберите папку патчей'),
-                    _('shadPS4/GoldHEN XML patch files for version 1.09. Empty: {}',
-                      'XML-патчи shadPS4/GoldHEN для версии 1.09. Пусто: {}').format(DATA_DIR / 'patches'),
+                       'play on the Cleric Beast; the other 18 are new.'))
+        self.section(f, _('Third-party patches'))
+        self.folder(f, 'patches_dir', _('Patches folder'), _('Choose the patches folder'),
+                    _('shadPS4/GoldHEN XML patch files for version 1.09. Empty: {}').format(DATA_DIR / 'patches'),
                     on_change=self.refresh_lists)
         self.patches_frame = self.ttk.Frame(f)
         self.patches_frame.grid(row=self.next_row(f), column=0, columnspan=2, sticky='we', pady=(8, 0))
-        self.ttk.Button(f, text=_('Refresh', 'Обновить'), command=self.refresh_lists).grid(
+        self.ttk.Button(f, text=_('Refresh'), command=self.refresh_lists).grid(
             row=self.next_row(f), column=0, sticky='w', pady=(14, 0))
 
     def build_advanced(self):
         ttk = self.ttk
-        f = self.scrolled_page('advanced', _('Advanced', 'Дополнительно'),
-                               _('Launcher options, performance switches and diagnostics.',
-                                 'Настройки лаунчера, производительность и диагностика.'))
-        self.section(f, _('Launcher', 'Лаунчер'), top=4)
-        self.row(f, _('Launcher language', 'Язык лаунчера'), self.choice(f, 'ui_language', 'app', UI_LANGUAGES),
-                 _('Applies when the launcher opens again.', 'Применится при следующем открытии лаунчера.'))
-        self.check(f, 'close_on_play', 'app', _('Close the launcher when the game starts', 'Закрывать лаунчер при запуске игры'))
-        self.check(f, 'check_updates', 'app', _('Check for updates when the launcher opens',
-                                                'Проверять обновления при открытии лаунчера'))
+        f = self.scrolled_page('advanced', _('Advanced'),
+                               _('Launcher options, performance switches and diagnostics.'))
+        self.section(f, _('Launcher'), top=4)
+        self.row(f, _('Launcher language'), self.choice(f, 'ui_language', 'app', UI_LANGUAGES),
+                 _('Applies when the launcher opens again.'))
+        self.check(f, 'close_on_play', 'app', _('Close the launcher when the game starts'))
+        self.check(f, 'check_updates', 'app', _('Check for updates when the launcher opens'))
         holder = ttk.Frame(f)
         holder.grid(row=self.next_row(f), column=0, columnspan=2, sticky='w', pady=(10, 0))
-        ttk.Button(holder, text=_('Desktop shortcut', 'Ярлык на рабочем столе'), command=self.shortcut).pack(side='left')
+        ttk.Button(holder, text=_('Desktop shortcut'), command=self.shortcut).pack(side='left')
         ttk.Button(holder, text=_('Add to Steam'), command=self.add_to_steam).pack(side='left', padx=(6, 0))
-        ttk.Button(holder, text=_('Port folder', 'Папка порта'), command=lambda: self.open_path(DATA_DIR)).pack(side='left', padx=6)
+        ttk.Button(holder, text=_('Port folder'), command=lambda: self.open_path(DATA_DIR)).pack(side='left', padx=6)
         ttk.Button(holder, text='bbport.ini', command=lambda: self.open_path(ini_path())).pack(side='left')
         holder = ttk.Frame(f)
         holder.grid(row=self.next_row(f), column=0, columnspan=2, sticky='w', pady=(10, 0))
-        ttk.Button(holder, text=_('Check for updates', 'Проверить обновления'),
+        ttk.Button(holder, text=_('Check for updates'),
                    command=lambda: threading.Thread(target=self.check_update, args=(True,), daemon=True).start()
                    ).pack(side='left')
         ttk.Label(holder, text=f'v{VERSION}', style='Muted.TLabel').pack(side='left', padx=10)
         holder = ttk.Frame(f)
         holder.grid(row=self.next_row(f), column=0, columnspan=2, sticky='w', pady=(10, 0))
-        ttk.Button(holder, text=_('Clear shader cache', 'Очистить кэш шейдеров'), command=self.clear_cache).pack(side='left')
-        ttk.Label(holder, text=_('If the game only shows a black screen, this usually helps.',
-                                 'Если игра показывает только чёрный экран, обычно это помогает.'),
+        ttk.Button(holder, text=_('Clear shader cache'), command=self.clear_cache).pack(side='left')
+        ttk.Label(holder, text=_('If the game only shows a black screen, this usually helps.'),
                   style='Muted.TLabel').pack(side='left', padx=10)
-        self.section(f, _('Performance', 'Производительность'))
-        self.row(f, _('Two-stage GPU pipeline', 'Двухстадийный конвейер GPU'), self.choice(f, 'draw_pipe', 'app', DRAW_PIPE),
-                 _('20–30% faster; switch it off if the game is unstable.', 'Быстрее на 20–30%; при нестабильности выключите.'))
-        self.row(f, _('GPU readbacks', 'Чтение данных GPU'), self.choice(f, 'readbacks', 'app', READBACKS),
-                 _('How exactly data the GPU writes is copied back for the game.',
-                   'Насколько точно данные, записанные GPU, возвращаются игре.'))
-        self.section(f, _('Diagnostics', 'Для разработчика'))
-        self.check(f, 'frame_stats', 'app', _('Frame statistics in the log (every 5 s)', 'Статистика кадров в журнале (раз в 5 с)'))
-        self.check(f, 'gpu_profile', 'app', _('GPU time per pass in the log', 'Профиль GPU в журнале'))
-        self.check(f, 'vk_validation', 'app', _('Vulkan validation layers (needs the Vulkan SDK; much slower)',
-                                                'Слои валидации Vulkan (нужен Vulkan SDK; сильно замедляет)'))
-        self.row(f, _('Extra variables', 'Доп. переменные'), ttk.Entry(f, textvariable=self.var('extra_env', 'app'), width=58),
-                 _('NAME=value pairs separated by spaces (README lists them).', 'Пары ИМЯ=значение через пробел (список в README).'))
+        self.section(f, _('Performance'))
+        self.row(f, _('Two-stage GPU pipeline'), self.choice(f, 'draw_pipe', 'app', DRAW_PIPE),
+                 _('20–30% faster; switch it off if the game is unstable.'))
+        self.row(f, _('GPU readbacks'), self.choice(f, 'readbacks', 'app', READBACKS),
+                 _('How exactly data the GPU writes is copied back for the game.'))
+        self.section(f, _('Diagnostics'))
+        self.check(f, 'frame_stats', 'app', _('Frame statistics in the log (every 5 s)'))
+        self.check(f, 'gpu_profile', 'app', _('GPU time per pass in the log'))
+        self.check(f, 'vk_validation', 'app', _('Vulkan validation layers (needs the Vulkan SDK; much slower)'))
+        self.row(f, _('Extra variables'), ttk.Entry(f, textvariable=self.var('extra_env', 'app'), width=58),
+                 _('NAME=value pairs separated by spaces (README lists them).'))
 
     def build_log(self):
         tk, ttk = self.tk, self.ttk
@@ -2720,9 +2652,9 @@ class Launcher:
         self.pages['log'] = page
         top = ttk.Frame(page)
         top.pack(fill='x', pady=(0, 8))
-        ttk.Label(top, text=_('Log', 'Журнал'), font=('Georgia', 20)).pack(side='left')
-        ttk.Button(top, text=_('Copy', 'Копировать'), command=self.copy_log).pack(side='right')
-        ttk.Button(top, text=_('Clear', 'Очистить'), command=lambda: self.set_log('')).pack(side='right', padx=6)
+        ttk.Label(top, text=_('Log'), font=('Georgia', 20)).pack(side='left')
+        ttk.Button(top, text=_('Copy'), command=self.copy_log).pack(side='right')
+        ttk.Button(top, text=_('Clear'), command=lambda: self.set_log('')).pack(side='right', padx=6)
         self.log = tk.Text(page, wrap='none', bg='#0a0908', fg='#cfc6b8', insertbackground=TEXT, relief='flat',
                            font=('Consolas', 9), padx=8, pady=6, state='disabled', highlightthickness=0)
         bar = ttk.Scrollbar(page, command=self.log.yview)
@@ -2734,9 +2666,7 @@ class Launcher:
         """A banner shown while the selected game is not version 1.09 (refresh_status)."""
         label = self.ttk.Label(parent, style='Warning.TLabel', wraplength=self.px(640), justify='left', text=_(
             'Your game is version {}: these options are patches for 1.09 and are not applied; the game runs '
-            'at 30 FPS. Update the dump to 1.09 to use them.',
-            'Ваша игра версии {}: эти настройки — патчи для 1.09 и не применяются; игра работает в 30 FPS. '
-            'Обновите дамп до 1.09, чтобы их использовать.'))
+            'at 30 FPS. Update the dump to 1.09 to use them.'))
         label.grid(row=self.next_row(parent), column=0, columnspan=2, sticky='we', pady=(6, 4))
         label.template = label.cget('text')
         self.warnings = getattr(self, 'warnings', []) + [label]
@@ -2751,21 +2681,18 @@ class Launcher:
     def refresh_status(self):
         info = game_info(self.var('game_dir', 'app').get())
         if not info:
-            game = _('✗ No eboot.bin in the game folder (Game & effects)', '✗ В папке игры нет eboot.bin («Игра и эффекты»)')
+            game = _('✗ No eboot.bin in the game folder (Game & effects)')
         elif info[1] == PATCH_VERSION:
-            game = _('✓ Game version {}: every patch available', '✓ Версия игры {}: доступны все патчи').format(info[1])
+            game = _('✓ Game version {}: every patch available').format(info[1])
         else:
-            game = _('⚠ Game version {}: runs at 30 FPS without the community patches (they are for 1.09)',
-                     '⚠ Версия игры {}: 30 FPS без патчей сообщества (они для 1.09)').format(info[1])
+            game = _('⚠ Game version {}: runs at 30 FPS without the community patches (they are for 1.09)').format(info[1])
         user = Path(self.var('user_dir', 'app').get() or DATA_DIR / 'user')
         saves = list((user / 'savedata').glob('*/*/SPRJ*')) if (user / 'savedata').is_dir() else []
-        save = (_('✓ Saves found', '✓ Сохранения найдены') if saves
-                else _('• No saves yet: the game creates them when you play',
-                       '• Сохранений пока нет: игра создаст их после запуска'))
+        save = (_('✓ Saves found') if saves
+                else _('• No saves yet: the game creates them when you play'))
         missing = fsr4_missing()
-        fsr4 = (_('✓ FSR 4 assets installed', '✓ Ассеты FSR 4 установлены') if not missing else
-                _('• FSR 4 assets missing (Graphics); FSR 3.1 is used meanwhile',
-                  '• Нет ассетов FSR 4 («Графика»); пока используется FSR 3.1'))
+        fsr4 = (_('✓ FSR 4 assets installed') if not missing else
+                _('• FSR 4 assets missing (Graphics); FSR 3.1 is used meanwhile'))
         self.check_texts.update((('game', game), ('saves', save), ('gpu', self.gpu_text), ('fsr4', fsr4)))
         for label in getattr(self, 'warnings', []):
             if info and info[1] != PATCH_VERSION:
@@ -2775,8 +2702,7 @@ class Launcher:
                 label.grid_remove()
         if not self.process:
             self.set_play_enabled(bool(info))
-            self.status.configure(text=self.summary() if info else _('Choose the game folder first.',
-                                                                     'Сначала выберите папку игры.'), fg=MUTED)
+            self.status.configure(text=self.summary() if info else _('Choose the game folder first.'), fg=MUTED)
 
     def set_play_enabled(self, enabled):
         self.play_enabled = enabled
@@ -2784,14 +2710,14 @@ class Launcher:
             self.draw_dashboard()
 
     def summary(self):
-        fps = dict(FPS_MODES).get(self.var('fps_mode', 'app').get(), ('?',))
+        fps = dict(FPS_MODES).get(self.var('fps_mode', 'app').get(), '?')
         info = game_info(self.var('game_dir', 'app').get())
         if info and info[1] != PATCH_VERSION:
-            fps = ('30 FPS',)
-        upscaler = dict(UPSCALERS).get(self.var('upscaler', 'ini').get(), ('?',))[0].split(' (')[0]
+            fps = '30 FPS'
+        upscaler = dict(UPSCALERS).get(self.var('upscaler', 'ini').get(), '?').split(' (')[0]
         output = self.var('output_res', 'ini').get().replace('x', ' × ')
         online = _('Online') if self.var('online', 'app').get() else _('Offline')
-        return f'{_(*fps)}   ·   {upscaler}   ·   {output}   ·   {online}'
+        return f'{_(fps)}   ·   {upscaler}   ·   {output}   ·   {online}'
 
     def detect_gpu(self):
         exe = PORT_DIR / 'bin' / 'bb-gpu-capabilities.exe'
@@ -2801,16 +2727,15 @@ class Launcher:
         if not (exe.parent / 'SDL3.dll').is_file():
             clang64 = Path(os.environ.get('MSYS2_ROOT', r'C:\msys64')) / 'clang64' / 'bin'
             env['PATH'] = f'{clang64}{os.pathsep}{env.get("PATH", "")}'
-        text = _('• Graphics card: not checked', '• Видеокарта: не проверена')
+        text = _('• Graphics card: not checked')
         try:
             result = subprocess.run([str(exe), '--live-resolution'], capture_output=True, text=True, timeout=30,
                                     env=env, creationflags=NO_WINDOW)
             names = [line[5:].split(':')[0] for line in result.stderr.splitlines() if line.startswith('GPU: ')]
             if names:
-                text = _('✓ Graphics card: {}', '✓ Видеокарта: {}').format(names[0])
+                text = _('✓ Graphics card: {}').format(names[0])
             elif result.returncode:
-                text = _('✗ No Vulkan 1.3 graphics card found (update the driver)',
-                         '✗ Не найдена видеокарта с Vulkan 1.3 (обновите драйвер)')
+                text = _('✗ No Vulkan 1.3 graphics card found (update the driver)')
         except (OSError, subprocess.TimeoutExpired):
             pass
         self.gpu_text = text
@@ -2820,8 +2745,8 @@ class Launcher:
         total, missing = len(fsr4_files()), len(fsr4_missing())
         self.fsr4_progress.configure(value=total - missing)
         self.fsr4_label.configure(
-            text=_('Installed: {} files in {}.', 'Установлены: {} файлов в {}.').format(total, PORT_DIR / 'fsr4_shaders')
-            if not missing else _('{} of {} files missing in {}.', 'Нет {} из {} файлов в {}.').format(
+            text=_('Installed: {} files in {}.').format(total, PORT_DIR / 'fsr4_shaders')
+            if not missing else _('{} of {} files missing in {}.').format(
                 missing, total, PORT_DIR / 'fsr4_shaders'))
         self.fsr4_button.configure(state='normal' if missing and not self.downloading else 'disabled')
         self.refresh_fsr4vk()
@@ -2831,13 +2756,13 @@ class Launcher:
         installed = bbport_fsr4vk.files_ok(folder)
         if done is not None:
             self.fsr4vk_progress.configure(value=done * 100 // max(total, 1))
-            self.fsr4vk_label.configure(text=_('Downloading… {} of {} MB', 'Загрузка… {} из {} МБ').format(
+            self.fsr4vk_label.configure(text=_('Downloading… {} of {} MB').format(
                 done >> 20, total >> 20))
             return
         self.fsr4vk_progress.configure(value=100 if installed else 0)
         self.fsr4vk_label.configure(
-            text=_('Installed in {}.', 'Установлен в {}.').format(folder) if installed else
-            _('Not installed ({}).', 'Не установлен ({}).').format(folder))
+            text=_('Installed in {}.').format(folder) if installed else
+            _('Not installed ({}).').format(folder))
         self.fsr4vk_button.configure(state='disabled' if installed or self.downloading else 'normal')
 
     def download_fsr4vk(self):
@@ -2856,7 +2781,7 @@ class Launcher:
                 self.downloading = False
                 self.refresh_fsr4()
                 if error:
-                    self.messagebox.showerror('FSR 4.1.1', _('Download failed: {}', 'Не удалось скачать: {}').format(error))
+                    self.messagebox.showerror('FSR 4.1.1', _('Download failed: {}').format(error))
             self.ui_calls.put(finished)
         threading.Thread(target=work, daemon=True).start()
 
@@ -2883,7 +2808,7 @@ class Launcher:
                 self.refresh_fsr4()
                 self.refresh_status()
                 if error:
-                    self.messagebox.showerror('FSR 4', _('Download failed: {}', 'Не удалось скачать: {}').format(error))
+                    self.messagebox.showerror('FSR 4', _('Download failed: {}').format(error))
             self.ui_calls.put(done)
         threading.Thread(target=work, daemon=True).start()
 
@@ -2912,7 +2837,7 @@ class Launcher:
         old = {} if externally_changed else {n: v.get() for n, v in self.mod_vars.items()}
         self.mod_vars = {}
         if not available:
-            ttk.Label(self.mods_frame, text=_('No mods in {} yet.', 'В {} пока нет модов.').format(root),
+            ttk.Label(self.mods_frame, text=_('No mods in {} yet.').format(root),
                       style='Muted.TLabel').pack(anchor='w')
         for index, name in enumerate(self.mod_order):
             line = ttk.Frame(self.mods_frame)
@@ -2924,19 +2849,18 @@ class Launcher:
             ttk.Button(line, text='▼', width=3, command=lambda i=index: self.move_mod(i, 1)).pack(side='left', padx=(2, 10))
             ttk.Checkbutton(line, text=f'{index + 1}.  {name}', variable=var).pack(side='left')
         if len(self.mod_order) > 1:
-            ttk.Label(self.mods_frame, text=_('Lower in the list loads later and wins conflicts.',
-                                              'Ниже в списке — загружается позже и перекрывает.'),
+            ttk.Label(self.mods_frame, text=_('Lower in the list loads later and wins conflicts.'),
                       style='Muted.TLabel').pack(anchor='w', pady=(4, 0))
         # Folders that are not mods are named, with why, instead of left out silently.
         for name, problem in unrecognized(root):
-            ttk.Label(self.mods_frame, text=_('Not loaded: {}: {}', 'Не загружен: {}: {}').format(name, problem),
+            ttk.Label(self.mods_frame, text=_('Not loaded: {}: {}').format(name, problem),
                       style='Muted.TLabel', wraplength=self.px(620), justify='left').pack(anchor='w', pady=(4, 0))
         chosen = load_json(DATA_DIR / 'patches.json', {})
         found = external_patches(Path(self.var('patches_dir', 'app').get() or DATA_DIR / 'patches'), PATCH_VERSION)
         old = {n: v.get() for n, v in self.patch_vars.items()}
         self.patch_vars = {}
         if not found:
-            ttk.Label(self.patches_frame, text=_('No patch files for version 1.09 yet.', 'Пока нет патчей для версии 1.09.'),
+            ttk.Label(self.patches_frame, text=_('No patch files for version 1.09 yet.'),
                       style='Muted.TLabel').pack(anchor='w')
         for key, _path, meta in found:
             on = key in chosen.get('enabled', []) or (key not in chosen.get('disabled', []) and
@@ -3036,8 +2960,7 @@ class Launcher:
             return
         self.collect()
         if not game_info(self.app['game_dir']):
-            self.messagebox.showerror('Bloodborne', _('Choose the game folder with eboot.bin (CUSA03173).',
-                                                      'Выберите папку игры с eboot.bin (CUSA03173).'))
+            self.messagebox.showerror('Bloodborne', _('Choose the game folder with eboot.bin (CUSA03173).'))
             self.show('game')
             return
         self.set_log('')
@@ -3046,15 +2969,14 @@ class Launcher:
                                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                             stderr=subprocess.STDOUT, creationflags=NO_WINDOW)
         except OSError as error:
-            self.append(_('Could not start: {}', 'Не удалось запустить: {}').format(error) + '\n')
+            self.append(_('Could not start: {}').format(error) + '\n')
             self.process = None
             return
         self.job = GameJob(self.process)
         threading.Thread(target=self.read_output, args=(self.process,), daemon=True).start()
         self.set_play_enabled(False)
         self.stop_button.configure(state='normal')
-        self.status.configure(text=_('Preparing the game; it opens in its own window…',
-                                     'Подготовка игры; она откроется в своём окне…'), fg=GOLD)
+        self.status.configure(text=_('Preparing the game; it opens in its own window…'), fg=GOLD)
         if self.app.get('close_on_play'):
             self.root.after(5000, self.root.destroy)  # the game keeps running
 
@@ -3089,7 +3011,7 @@ class Launcher:
             for _i in range(500):
                 item = self.output.get_nowait()
                 if isinstance(item, tuple):
-                    self.append(_('\n— the game exited (code {}) —\n', '\n— игра завершилась (код {}) —\n').format(item[0]))
+                    self.append(_('\n— the game exited (code {}) —\n').format(item[0]))
                     self.process = None
                     if self.job:
                         self.job.close()
@@ -3098,9 +3020,9 @@ class Launcher:
                     self.refresh_status()
                 else:
                     if 'Entering original x86-64 code' in item:
-                        self.status.configure(text=_('The game is running.', 'Игра запущена.'), fg=GOLD)
+                        self.status.configure(text=_('The game is running.'), fg=GOLD)
                     elif 'restarting through run.py' in item:
-                        self.status.configure(text=_('Restarting with the new settings…', 'Перезапуск с новыми настройками…'), fg=GOLD)
+                        self.status.configure(text=_('Restarting with the new settings…'), fg=GOLD)
                     self.append(item)
         except queue.Empty:
             pass
@@ -3151,32 +3073,31 @@ class Launcher:
         except (OSError, ValueError, KeyError) as failure:
             if manual:
                 self.ui_calls.put(lambda error=failure: self.messagebox.showerror(
-                    'Bloodborne', _('Could not check for updates: {}', 'Не удалось проверить обновления: {}').format(error)))
+                    'Bloodborne', _('Could not check for updates: {}').format(error)))
             return
 
         def show():
             if release_is_newer(version):
                 self.offer_update(version, url, page)
             elif manual:
-                self.messagebox.showinfo('Bloodborne', _('You have the latest version ({}).',
-                                                         'У вас последняя версия ({}).').format(VERSION))
+                self.messagebox.showinfo('Bloodborne', _('You have the latest version ({}).').format(VERSION))
         self.ui_calls.put(show)
 
     def offer_update(self, version, url, page):
         if self.update_box:
             return
         tk, ttk = self.tk, self.ttk
-        text = _('Version {} is available.', 'Доступна версия {}.').format(version)
+        text = _('Version {} is available.').format(version)
         box = tk.Frame(self.side, bg=CARD, highlightthickness=1, highlightbackground=GOLD)
         self.update_label = tk.Label(box, text=text, bg=CARD, fg=GOLD, font=('Segoe UI', 10, 'bold'),
                                      wraplength=self.px(160), justify='left')
         self.update_label.pack(anchor='w', padx=10, pady=(8, 6))
         buttons = tk.Frame(box, bg=CARD)
         buttons.pack(fill='x', padx=10, pady=(0, 10))
-        self.update_button = ttk.Button(buttons, text=_('Update', 'Обновить'),
+        self.update_button = ttk.Button(buttons, text=_('Update'),
                                         command=lambda: self.install_update(version, url, page))
         self.update_button.pack(fill='x')
-        ttk.Button(buttons, text=_("What's new", 'Что нового'), command=lambda: webbrowser.open(page)).pack(
+        ttk.Button(buttons, text=_("What's new"), command=lambda: webbrowser.open(page)).pack(
             fill='x', pady=(4, 0))
         if hasattr(self, 'side_note') and self.side_note:
             box.pack(fill='x', padx=(22, 18), pady=(0, 14), before=self.side_note)
@@ -3188,20 +3109,18 @@ class Launcher:
 
     def install_update(self, version, url, page):
         if self.process:
-            self.messagebox.showinfo('Bloodborne', _('Close the game before updating.', 'Закройте игру перед обновлением.'))
+            self.messagebox.showinfo('Bloodborne', _('Close the game before updating.'))
             return
         if not FROZEN or not url:  # a source tree updates with git
             webbrowser.open(page)
             return
         if not self.messagebox.askyesno('Bloodborne', _(
-                'Install version {} now? The launcher closes, installs it and opens again. Saves and settings are kept.',
-                'Установить версию {} сейчас? Лаунчер закроется, установит её и откроется снова. Сохранения и '
-                'настройки останутся.').format(version)):
+                'Install version {} now? The launcher closes, installs it and opens again. Saves and settings are kept.').format(version)):
             return
         self.update_button.configure(state='disabled')
 
         def progress(percent):
-            self.update_label.configure(text=_('Downloading version {}… {}%', 'Загрузка версии {}… {}%').format(
+            self.update_label.configure(text=_('Downloading version {}… {}%').format(
                 version, percent))
 
         def work():
@@ -3232,8 +3151,8 @@ class Launcher:
             except (OSError, zipfile.BadZipFile) as failure:
                 def failed(error=failure):
                     self.update_button.configure(state='normal')
-                    self.update_label.configure(text=_('Version {} is available.', 'Доступна версия {}.').format(version))
-                    self.messagebox.showerror('Bloodborne', _('Update failed: {}', 'Не удалось обновить: {}').format(error))
+                    self.update_label.configure(text=_('Version {} is available.').format(version))
+                    self.messagebox.showerror('Bloodborne', _('Update failed: {}').format(error))
                 self.ui_calls.put(failed)
         threading.Thread(target=work, daemon=True).start()
 
@@ -3245,8 +3164,7 @@ class Launcher:
         cache = Path(self.app['user_dir'] or DATA_DIR / 'user') / 'cache'
         shutil.rmtree(cache, ignore_errors=True)
         self.messagebox.showinfo('Bloodborne', _('Shader cache cleared. The next start stutters for a few minutes while '
-                                                 'it is rebuilt.', 'Кэш шейдеров очищен. Следующий запуск несколько '
-                                                 'минут будет подтормаживать, пока кэш собирается заново.'))
+                                                 'it is rebuilt.'))
 
     def shortcut(self):
         """Bloodborne.lnk on the desktop."""
@@ -3263,7 +3181,7 @@ class Launcher:
         result = subprocess.run(['powershell', '-NoProfile', '-Command', script], capture_output=True,
                                 creationflags=NO_WINDOW)
         if result.returncode == 0:
-            self.messagebox.showinfo('Bloodborne', _('Shortcut created on the desktop.', 'Ярлык создан на рабочем столе.'))
+            self.messagebox.showinfo('Bloodborne', _('Shortcut created on the desktop.'))
         else:
             self.messagebox.showerror('Bloodborne', result.stderr.decode(errors='replace')[:400])
 
@@ -3584,8 +3502,7 @@ def install_update(target, wait_pid):
         mark.close()
     if pending:
         ctypes.windll.user32.MessageBoxW(None, _(
-            'Could not install the update. Download it from the releases page.',
-            'Не удалось установить обновление. Скачайте его со страницы релизов.'), 'Bloodborne', 0x10)
+            'Could not install the update. Download it from the releases page.'), 'Bloodborne', 0x10)
         webbrowser.open(RELEASES_PAGE)
         return 1
     subprocess.Popen([str(target / 'Bloodborne.exe')], cwd=str(target))

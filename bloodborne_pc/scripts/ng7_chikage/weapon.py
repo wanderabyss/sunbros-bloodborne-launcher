@@ -4,8 +4,9 @@
 The Sojin Chikage's moves, abilities and model (behaviour variation 2030, model 1062), one weapon for
 each of its three, with base physical attack times 1.2 (221 at +10 against 184, the factor NG+7 puts
 on enemy health and attack over NG+1) and Bloodtinge correction 1.3 times as strong (143 at +10
-against 110; Strength and Skill stay). The NG+7 hammer's factors, on this weapon's own stat. Bleed,
-blood loss and the HP drain stay the Sojin Chikage's. The Bath Messengers sell each at +0 beside the
+against 110; Strength and Skill stay). The factors the NG+7 hammer began with, on this weapon's own
+stat. Bleed and blood loss stay the Sojin Chikage's, and like it they cost the wielder no HP while drawn (no
+resident effect). The Bath Messengers sell each at +0 beside the
 Sojin Chikage, for the same price, and it is upgraded the normal way, which opens its gem slots.
 
 It adds rows to a gameparam that already has the Sojin Chikage, which it leaves as it is, so it is

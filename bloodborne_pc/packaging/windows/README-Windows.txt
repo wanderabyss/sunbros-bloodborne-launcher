@@ -41,7 +41,7 @@ Starting
   "Install update" downloads and installs it. Saves, settings and mods are kept.
   Advanced -> "Check for updates" checks by hand.
 - The Qt Quick launcher currently displays English labels. The classic launcher retains its
-  English, Russian, Arabic, Spanish, Portuguese, French, German, Italian, Polish, Turkish,
+  English, Arabic, Spanish, Portuguese, French, German, Italian, Polish, Turkish,
   Chinese, Japanese and Korean translations. Run Bloodborne.exe --classic-launcher to use it.
 - In the game, Insert (or L3+R3 on a gamepad) opens the guide menu: Home, Achievements,
   Settings, and Mods/Cheats. Use LB/RB to switch sections, A to select, and B to go back.

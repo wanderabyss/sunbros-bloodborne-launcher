@@ -61,7 +61,11 @@ engine/maiden_events.cpp and engine/dream_mirror_layout.cpp.
                                               this; the save keeps its real cycle, so off is the
                                               character as it was). The Hunter's Dream hands over
                                               every Caryll Rune once, best tier and the six oath
-                                              runes, through the game's own item lots.
+                                              runes, through the game's own item lots. Every player
+                                              weapon deals 2x damage, the Stormforged hammers
+                                              (already doubled) and hunter NPCs excepted
+                                              (ng7_weapons.py, made by mods.py on the
+                                              gameparam on top).
                         ng7_attack_cap (BB_PC_NG7_ATTACK_CAP): with it on, the most any enemy's attack
                                               may be over a first playthrough ('off', or a number
                                               such as 1.5). Enemy health and echoes are unchanged.

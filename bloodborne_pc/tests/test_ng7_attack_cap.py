@@ -52,7 +52,7 @@ class GameTests(unittest.TestCase):
         npc0, effect0, _weapons0 = self.params(below)
         npc1, effect1, weapons1 = self.params(capped)
         self.assertEqual(npc0.rows, npc1.rows)
-        self.assertEqual(weapons1.get(2071000, 'attackBasePhysics'), 180)
+        self.assertEqual(weapons1.get(2071000, 'attackBasePhysics'), 360)
         rows = {npc1.get(r, 'GameClearSpEffectID') for r in npc1.rows} & set(effect1.rows)
         changed = 0
         for row in rows:

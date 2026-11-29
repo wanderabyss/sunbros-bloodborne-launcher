@@ -2,10 +2,11 @@
 """The NG+7 hammer: the Stormforged Kirkhammer, for a 99 Arcane build in an NG+7 world.
 
 Thunderwright's Kirkhammer's moves, lightning, effects and model (behaviour variation 2060, model
-1032) on the Kirkhammer's rows, with its base attack times 1.2 (180 physical + 132 bolt at +10 against
-150 + 110, the factor NG+7 puts on enemy health and attack over NG+1) and Arcane correction 1.3 times
-as strong (130 at +10; Strength stays 100). It needs what Thunderwright's Kirkhammer needs. The Bath
-Messengers sell it at +0 beside that weapon, for the same price, and it is upgraded the normal way.
+1032) on the Kirkhammer's rows, with its base attack times 2.4 (360 physical + 264 bolt at +10 against
+150 + 110: 1.2, the factor NG+7 puts on enemy health and attack over NG+1, then doubled
+because bosses took too little) and Arcane correction 1.3 times as strong (130 at +10;
+Strength stays 100). It needs what Thunderwright's Kirkhammer needs. The Bath Messengers sell it at +0
+beside that weapon, for the same price, and it is upgraded the normal way.
 There are three, as that weapon has: each has its Kirkhammer's gem slots, which is all that differs.
 
 It has to be upgraded: a character's save holds each weapon's open gem slots, and a weapon obtained
@@ -32,8 +33,8 @@ VARIANTS = (
     ("Lost Stormforged Hammer", 2150000, 8020000, 55660),
 )
 LEVELS = thunderwright.LEVELS
-BOLT_BASE, BOLT_STEP = 66, 6.6          # 66 at +0, 132 at +10
-PHYSICAL_SCALE = 180 / 210              # of the Kirkhammer's: 90 at +0, 180 at +10
+BOLT_BASE, BOLT_STEP = 132, 13.2        # 132 at +0, 264 at +10
+PHYSICAL_SCALE = 360 / 210              # of the Kirkhammer's: 180 at +0, 360 at +10
 ARCANE_SCALE = 1.3                      # of the Kirkhammer's Strength correction: 78 at +0, 130 at +10
 LORE = ("A Thunderwright's Kirkhammer left upon the crag for a second winter, until the stone would "
         "take no more of the storm.\n\n"

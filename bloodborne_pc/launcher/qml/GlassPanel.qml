@@ -5,7 +5,7 @@ import QtQuick.Effects
 // art behind the panel, live and at half resolution (the art does not change, so it costs little). A
 // panel inside a frosted panel has nothing to add and skips it. `smoked` darkens the glass for a panel over bright art
 // (Home's sky), where white text loses contrast.
-// No top highlight line by default: the user wants plain round glass (tab bar, Play panel, cards).
+// No top highlight line by default: plain round glass (tab bar, Play panel, cards).
 Rectangle {
     id: panel
     property bool smoked: false

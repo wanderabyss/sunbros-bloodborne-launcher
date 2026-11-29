@@ -13,6 +13,7 @@ import struct
 import sys
 import tempfile
 import time
+import zlib
 
 # Top-level folders of the game's dvdroot_ps4: a mod made of these is a dvdroot_ps4 itself.
 GAME_FOLDERS = {'action', 'chr', 'event', 'facegen', 'font', 'map', 'menu', 'movie', 'msg', 'mtd',
@@ -808,6 +809,67 @@ def keep_sojin(layers, game, out):
     return [*layers, (SOJIN_MERGE_LAYER, folder)]
 
 
+# NG+7 world (enhancements.py pc_ng_plus_7): every player weapon deals 2x damage (ng7_weapons.py).
+# The game takes one gameparam, so the doubled one is made from the one on top (a feature's, a
+# mod's, or the game's own) and goes above every layer.
+NG7_LAYER = 'ng-plus-7'
+NG7_WEAPONS_LAYER = 'ng7-weapons'
+
+
+def ng7_weapons_identity():
+    here = Path(__file__).resolve().parent
+    digest = hashlib.sha256()
+    for name in ('ng7_weapons.py', 'ng7_hammer/weapon.py', 'sojin/bbparam.py', 'fromsoft.py'):
+        try:
+            digest.update((here / name).read_bytes())
+        except OSError:
+            pass
+    return f'ng7-weapons 1 {digest.hexdigest()[:16]}'
+
+
+def double_ng7_weapons(layers, game, out):
+    """`layers`, with NG+7 world on, with one more on top: the gameparam the game would load with
+    its players' weapons doubled. Without NG+7 world, or should it fail, `layers` as they are."""
+    if NG7_LAYER not in [name for name, _root in layers]:
+        return layers
+    folder = Path(out) / NG7_WEAPONS_LAYER
+    target = folder / Path(*SOJIN_PARAM)
+    stamp_file = folder / 'stamp.txt'
+    started = time.monotonic()
+    try:
+        source = Path(game) / Path(*SOJIN_PARAM)
+        for _name, root in layers:
+            for relative, path in mod_files(root):
+                if tuple(p.casefold() for p in relative.parts) == SOJIN_PARAM:
+                    source = path
+        info = source.stat()
+        stamp = f'{ng7_weapons_identity()}\n{source}\t{info.st_size}\t{info.st_mtime_ns}\n'
+        try:
+            previous = stamp_file.read_text(encoding='utf-8')
+        except OSError:
+            previous = None
+        if previous == stamp and target.is_file():
+            return [*layers, (NG7_WEAPONS_LAYER, folder)]
+        # Only this function's own files are here: nothing in it is a link into the game.
+        if folder.is_dir() and not is_link(folder):
+            shutil.rmtree(folder)
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import ng7_weapons
+        data = ng7_weapons.make(Path(game) / 'dvdroot_ps4', source.read_bytes())
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        stamp_file.write_text(stamp, encoding='utf-8')
+    except (ImportError, OSError, ValueError, KeyError, IndexError, AssertionError, struct.error,
+            zlib.error) as error:
+        print(f'Mods: NG+7 weapons not doubled ({error})', file=sys.stderr)
+        if folder.is_dir() and not is_link(folder):
+            shutil.rmtree(folder, ignore_errors=True)
+        return layers
+    print(f'Mods: NG+7 world: every weapon deals 2x damage (made in {time.monotonic() - started:.1f} s)',
+          file=sys.stderr)
+    return [*layers, (NG7_WEAPONS_LAYER, folder)]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('game', type=Path)
@@ -865,6 +927,7 @@ def main():
         layers = keep_sojin(layers, args.game, args.out)
     except (OSError, ValueError) as error:
         print(f'Mods: Hunter\'s Arsenal not merged ({error})', file=sys.stderr)
+    layers = double_ng7_weapons(layers, args.game, args.out)    # last: it must stay on top
     if args.layer_file:
         print(build_layer(args.game, args.out, layers, args.layer_file, args.owner_pid))
     else:

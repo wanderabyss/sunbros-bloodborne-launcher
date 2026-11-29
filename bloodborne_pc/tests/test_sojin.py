@@ -134,6 +134,20 @@ class GameTests(unittest.TestCase):
                 self.assertEqual(a.get(twin, f), int(mercy.get(source, f) * 0.65 + 0.5), (twin, f))
         self.assertEqual(a.get(2030400, 'atkPhysCorrection'), 65)
 
+    def test_the_twin_blades_cost_the_wielder_no_hp_while_drawn(self):
+        # 2026-11-29: no resident drain on any Sojin
+        # weapon (Blade of Mercy has none either), and no Sojin effect hurts the wielder over time.
+        # Bankai's, Crimson Moon's and Blood Ward's costs are instant (effectEndurance 0) and stay.
+        p = self.built()
+        w, sp = p['EquipParamWeapon'], p['SpEffectParam']
+        resident = ('residentSpEffectId', 'residentSpEffectId1', 'residentSpEffectId2')
+        for wid in sorted(weapon.WEAPON_IDS):
+            self.assertEqual([w.get(wid, f) for f in resident], [-1, -1, -1], wid)
+        self.assertNotIn(2030030, sp.rows)
+        over_time = [r for r in sp.rows if 2030000 <= r <= 2030999 and sp.get(r, 'changeHpRate') > 0
+                     and sp.get(r, 'effectEndurance') != 0 and sp.get(r, 'registBlood') == 0]
+        self.assertEqual(over_time, [])
+
     def test_the_abilities_self_test_passes(self):
         import abilities   # sojin/ is on the path once weapon is imported, as weapon.py imports it
         abilities.self_test()

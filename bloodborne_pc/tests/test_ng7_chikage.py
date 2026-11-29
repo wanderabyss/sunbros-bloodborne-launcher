@@ -106,6 +106,13 @@ class GameTests(unittest.TestCase):
             self.assertAlmostEqual(sp.get(rid, 'changeHpRate'), 10.0, places=4, msg=rid)
         self.assertEqual(a.get(2030400, 'atkPhysCorrection'), 65)   # twin R1: 90 x 0.72
 
+    def test_the_bloodsworn_cost_the_wielder_no_hp_while_drawn(self):
+        from bbparam import Param, load_paramdefs
+        gp = Bnd4(dcx_decompress(self.alone[weapon.GAMEPARAM]))
+        w = Param(gp.files[gp.index('EquipParamWeapon.param')], load_paramdefs()['EQUIP_PARAM_WEAPON_ST'])
+        for wid in weapon.WEAPON_IDS:
+            self.assertEqual(w.get(wid, 'residentSpEffectId'), -1, wid)
+
     def test_keeps_the_hammer_when_both_are_on(self):
         files = enhancements.ng7_chikage(self.dvdroot, ['pc_ng7_hammer', 'pc_ng7_chikage'])
         param = files[Path(weapon.GAMEPARAM)]

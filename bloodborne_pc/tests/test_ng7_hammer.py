@@ -35,8 +35,8 @@ class WeaponTests(unittest.TestCase):
         self.assertEqual(weapon.WEAPON_IDS, [first + 100 * level for first in (2070000, 2140000, 2150000)
                                              for level in range(11)])
         kirk_physical = (105, 115, 125, 135, 145, 155, 165, 175, 185, 195, 210)
-        self.assertEqual([weapon.physical(k) for k in kirk_physical], [90, 99, 107, 116, 124, 133, 141, 150, 159, 167, 180])
-        self.assertEqual([weapon.bolt(level) for level in range(11)], [66, 73, 79, 86, 92, 99, 106, 112, 119, 125, 132])
+        self.assertEqual([weapon.physical(k) for k in kirk_physical], [180, 197, 214, 231, 249, 266, 283, 300, 317, 334, 360])
+        self.assertEqual([weapon.bolt(level) for level in range(11)], [132, 145, 158, 172, 185, 198, 211, 224, 238, 251, 264])
         kirk_strength = (60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100)
         self.assertEqual([weapon.arcane_scaling(s) for s in kirk_strength], [78, 83, 88, 94, 99, 104, 109, 114, 120, 125, 130])
 
@@ -77,8 +77,8 @@ class GameTests(unittest.TestCase):
         defs = load_paramdefs()
         w = Param(gp.files[gp.index('EquipParamWeapon.param')], defs['EQUIP_PARAM_WEAPON_ST'])
         fields = ('attackBasePhysics', 'attackBaseThunder', 'correctStrength', 'correctFaith', 'properFaith')
-        self.assertEqual(tuple(w.get(2070000, f) for f in fields), (90, 66, 60, 78, 25))
-        self.assertEqual(tuple(w.get(2071000, f) for f in fields), (180, 132, 100, 130, 25))
+        self.assertEqual(tuple(w.get(2070000, f) for f in fields), (180, 132, 60, 78, 25))
+        self.assertEqual(tuple(w.get(2071000, f) for f in fields), (360, 264, 100, 130, 25))
         self.assertEqual(tuple(w.get(2061000, f) for f in fields), (150, 110, 100, 100, 25))
         # Each level upgrades from the one before, with the same materials as the Kirkhammer's.
         for level in range(1, 11):
@@ -93,7 +93,7 @@ class GameTests(unittest.TestCase):
         g = Param(gp.files[gp.index('WeaponGenParam.param')], defs['WEAPON_GEN_PARAM_ST'])
         slots = lambda row: [g.get(row, f'gemSlotType_{i}') for i in range(3)]  # noqa: E731
         for first, want in ((2070000, [1, 2, 1]), (2140000, [1, 4, 1]), (2150000, [1, 2, 4])):
-            self.assertEqual(tuple(w.get(first + 1000, f) for f in fields), (180, 132, 100, 130, 25))
+            self.assertEqual(tuple(w.get(first + 1000, f) for f in fields), (360, 264, 100, 130, 25))
             self.assertEqual(slots(first + 1000), want)
             self.assertIn(first, sold)
             self.assertNotIn(first + 1000, sold)

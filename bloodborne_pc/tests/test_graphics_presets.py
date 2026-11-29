@@ -177,7 +177,7 @@ class GraphicsPresetTests(unittest.TestCase):
         modes = [v for v, _ in core.FPS_MODES]
         self.assertEqual(modes[0], '120')
         self.assertTrue({'120', '144', 'uncap', '90', '60', '30'} <= set(modes))
-        self.assertIn('Amelia', dict(core.FPS_MODES)['uncap'][0])
+        self.assertIn('Amelia', dict(core.FPS_MODES)['uncap'])
 
     def test_window_options_reach_the_game(self):
         app = dict(core.APP_DEFAULTS)

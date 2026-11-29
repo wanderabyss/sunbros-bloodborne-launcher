@@ -19,7 +19,7 @@ class PresentUpscaleSettingsTests(unittest.TestCase):
         self.assertEqual([value for value, _ in core.PRESENT_UPSCALES], ['easu', 'linear'])
         rcas = [value for value, _ in core.PRESENT_RCAS]
         self.assertEqual(rcas[0], '0')
-        self.assertIn('(default)', core.PRESENT_RCAS[0][1][0])
+        self.assertIn('(default)', core.PRESENT_RCAS[0][1])
         # Stops: each one halves RCAS's strength, so the list runs from off to strongest.
         stops = [float(value) for value in rcas[1:]]
         self.assertEqual(stops, sorted(stops, reverse=True))

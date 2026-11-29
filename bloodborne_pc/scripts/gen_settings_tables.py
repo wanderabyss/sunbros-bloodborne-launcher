@@ -93,12 +93,11 @@ inline constexpr int DlssModelMenuOrder[DlssModelCount] = {{{order}}};
 
 
 def module(rows, directives):
-    choices = ''.join(f"\n    ({row['ini']!r}, ({row['name'] + ': ' + row['summary']!r}, "
-                      f"{row['name_ru'] + ': ' + row['summary_ru']!r})),"
+    choices = ''.join(f"\n    ({row['ini']!r}, {row['name'] + ': ' + row['summary']!r}),"
                       for row in rows)
     return f'''# SPDX-License-Identifier: GPL-2.0-or-later
 # {NOTE}
-"""The DLSS model choices (bbport.ini dlss_model) in menu order, as (value, (English, Russian))."""
+"""The DLSS model choices (bbport.ini dlss_model) in menu order, as (value, label)."""
 
 DLSS_MODELS = [{choices}
 ]

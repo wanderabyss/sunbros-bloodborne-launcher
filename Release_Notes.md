@@ -1,5 +1,29 @@
 # Release Notes
 
+## [4.4.5+build112926.133603] — 2026-11-29
+### NG+7 world: every weapon hits twice as hard; no HP drain on the Sojin twin blades
+<!-- launcher:
+### NG+7 world: every weapon hits twice as hard
+
+- Changed: with NG+7 world on, every weapon and firearm has double attack. Hunter NPCs hit as before.
+- Changed: all three Stormforged hammers have double base attack (360 physical + 264 bolt at +10, was 180 + 132).
+- Changed: the Sojin Chikage's and Bloodsworn Chikage's twin blades no longer drain your HP while drawn.
+- Removed: Russian as a launcher language. The game's own language options are unchanged.
+- Co-op: every player should update.
+-->
+
+- **Every weapon 2x (NG+7 world):** with `pc_ng_plus_7` on, every melee weapon and firearm, DLC and this port's added weapons included, has double physical, blood, fire and bolt attack, so the status screen shows it. It is made over whichever gameparam the game would load, a mod's included. Hostile and summoned hunters get copies with the original attack. Visceral attacks are doubled too. Not doubled: Bare Fists, hunter tools, thrown items, flat paper and gem bonuses. The Stormforged hammers are not doubled a second time. With NG+7 world off, nothing changes.
+- **Stormforged hammers (NG+7 hammer switch):** the Stormforged Kirkhammer, Uncanny and Lost have double base attack: 360 physical + 264 bolt at +10 (was 180 + 132), and 180 + 132 at +0. Arcane scaling (130 at +10), requirements and price are unchanged, as is Thunderwright's Kirkhammer. Hammers already in a save get the new numbers.
+- **No HP drain in twin blades (#98):** the Sojin Chikage, and the Bloodsworn versions of it, no longer cost HP while the twin blades are drawn. Bankai, Crimson Moon and Blood Ward still cost HP when used.
+- **Launcher without Russian:** Russian is no longer a launcher language. A saved Russian choice, or a Russian Windows, shows English. Spanish, Portuguese, French, German and the other languages are unchanged, as are the game's own language options.
+- **Co-op:** every player should be on this version, or the same weapon will hit differently between players.
+- **Zero damage report:** one report of the Stormforged hammer doing no damage in a boss fight was not reproduced (it damaged Father Gascoigne in a test). This release is not a known fix for it.
+- **Not yet checked in play.** The new stats are checked against the built params in tests.
+
+[Changelog](docs/changelog/changelog-2026-11-29-4.4.5.md)
+
+---
+
 ## [4.4.4+build112826.143802] — 2026-11-28
 ### Sojin Chikage bleeds like Elden Ring at NG+7; a steady 4K frame
 <!-- launcher:

@@ -19,13 +19,13 @@ class FieldRowTests(navigation.WorkspaceNavigationTests):
         self.click('workshop_Built_in_enhancements')
         QTest.qWait(100)
         labels = self.visible_labels()
-        for _key, (english, _russian), _on in core.ENHANCEMENTS:
+        for _key, english, _on in core.ENHANCEMENTS:
             shown = labels.get(english)
             self.assertIsNotNone(shown, english)
             self.assertFalse(shown.property('truncated'), english)
             self.assertGreaterEqual(shown.height(), shown.property('contentHeight'), english)
         # A short label stays on one line.
-        self.assertEqual(labels[core.ENHANCEMENTS[0][1][0]].property('lineCount'), 1)
+        self.assertEqual(labels[core.ENHANCEMENTS[0][1]].property('lineCount'), 1)
         path = os.environ.get('BB_TEST_FIELD_ROW_PNG')
         if path:
             self.window.grabWindow().save(path)

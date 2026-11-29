@@ -59,7 +59,7 @@ You don't need an NVIDIA card: DLSS needs a GeForce RTX, and FSR works on other 
 **Our own mods, all optional**
 - **New weapons:** the Sojin Chikage, a twin-blade Chikage, and Thunderwright's Kirkhammer, which sends lightning along the ground with every hammer blow.
 - **NG+7 weapons:** a separate set scaled for NG+7: the Stormforged Kirkhammer (Arcane) and the Bloodsworn Sojin Chikage (Bloodtinge), with stronger stats.
-- **NG+7 world:** for veteran players looking for a challenge: full NG+7 enemies from the first beast, with every Caryll Rune. Your save keeps its real cycle.
+- **NG+7 world:** for veteran players looking for a challenge: full NG+7 enemies from the first beast, with every Caryll Rune. Your save keeps its real cycle. Your weapons deal 2x damage there (the Stormforged hammers are already at their 2x); hunter NPCs do not.
 
 **Make it look better**
 - **Sharper at any resolution:** DLSS 4.5 or FSR 4.1.1, with frame generation.
@@ -115,7 +115,7 @@ You don't need an NVIDIA card: DLSS needs a GeForce RTX, and FSR works on other 
 | Hunter's Atlas | Bundled maps/art, position overlay and opt-in lamp travel. |
 | NG+7 hammer | Optional switch (`pc_ng7_hammer`): the Stormforged Kirkhammer from the Bath Messengers, in normal, Uncanny and Lost versions: Thunderwright's Kirkhammer with stronger stats and Arcane scaling. Brings Hunter's Arsenal with it. |
 | NG+7 Sojin Chikage | Optional switch (`pc_ng7_chikage`): three Bloodsworn weapons from the Bath Messengers, the Sojin Chikage with stronger stats and Bloodtinge scaling. Brings Hunter's Arsenal with it. |
-| NG+7 world | Optional switch (`pc_ng_plus_7`): full NG+7 enemies and echoes from the first beast, and every Caryll Rune once. The save keeps its real cycle, so switching it off puts the character back. |
+| NG+7 world | Optional switch (`pc_ng_plus_7`): full NG+7 enemies and echoes from the first beast, and every Caryll Rune once. The save keeps its real cycle, so switching it off puts the character back. Every player weapon deals 2x damage (the Stormforged hammers are already at their 2x); hunter NPCs are not stronger. |
 | Multiplayer | Offline, The Hunter's Dream online and BBSC 0.0.2 seamless co-op; co-op caps game simulation at 60 FPS. |
 | Builds | MSYS2 native renderer, VS 2026 DLSS bridge, frozen launcher and ZIP packaging. |
 

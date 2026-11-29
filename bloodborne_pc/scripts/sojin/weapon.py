@@ -94,8 +94,8 @@ SHOP_SCRIPT, OPEN_SHOP = "t210691.esd", (1, 22)      # the Bath Messengers; Open
 LORE = ("A Chikage reforged by a Cainhurst smith as a pair of blades, for a royal guard who "
         "fought with both hands.\n\nIn its normal form it is the familiar Chikage. Transformed, "
         "the scabbard parts into a second blade and both are coated in the wielder's own blood. "
-        "The twin blades cut with the cursed blood of the Vilebloods, but drain the wielder's "
-        "HP while drawn, and grow stronger with bloodtinge. Cut upon cut they open the foe's "
+        "The twin blades cut with the cursed blood of the Vilebloods and grow stronger with "
+        "bloodtinge. Cut upon cut they open the foe's "
         "veins, until its blood gives way all at once.")
 WEAPON_IDS = {first + 100 * level for _n, first, _s, _o in VARIANTS for level in LEVELS}
 
@@ -249,7 +249,7 @@ def add_params(param_raw, talk_raw):
     """`param_raw` (a gameparam.parambnd.dcx) with the weapons, their moveset's behaviour and
     attack rows, the abilities and the shop rows (in the ranges `talk_raw` opens) added. Rows
     that are there already are left as they are; SojinError when the ids are taken."""
-    from abilities import add_abilities, TWIN_BLOOD_HIT, BACK_BLOOD_HIT, TWIN_DRAIN
+    from abilities import add_abilities, TWIN_BLOOD_HIT, BACK_BLOOD_HIT
     _tae, judges = moveset()
     defs = load_paramdefs()
     gp = _open(param_raw)
@@ -307,7 +307,7 @@ def add_params(param_raw, talk_raw):
             w.add(new, mercy, label(name, level))
             for field in FROM_CHIKAGE:
                 w.set(new, field, w.get(chik, field))
-            w.set(new, "residentSpEffectId", TWIN_DRAIN)   # its own trick-mode drain (Chikage's 6740 is 0.85 %/s)
+            w.set(new, "residentSpEffectId", -1)   # no HP drain in blood form (as Blade of Mercy; the Chikage's is 6740)
             w.set(new, "behaviorVariationId", VAR)
             w.set(new, "wepmotionCategory", CATEGORY)
             w.set(new, "equipModelId", MODEL)
@@ -439,7 +439,7 @@ def verify(files, base_param):
     def check(ok, what):
         if not ok:
             raise SojinError(f"check failed: {what}")
-    from abilities import TWIN_BLOOD_HIT, BACK_BLOOD_HIT, TWIN_DRAIN
+    from abilities import TWIN_BLOOD_HIT, BACK_BLOOD_HIT
     tae, judges = moveset()
     defs = load_paramdefs()
     gp, orig = _open(files[GAMEPARAM]), _open(base_param)
@@ -458,7 +458,7 @@ def verify(files, base_param):
             for field in FROM_CHIKAGE:
                 if field != "residentSpEffectId":
                     check(w.get(new, field) == w0.get(chik, field), f"{new} {field}")
-            check(w.get(new, "residentSpEffectId") == TWIN_DRAIN, f"{new} drain")
+            check(w.get(new, "residentSpEffectId") == -1, f"{new} no drain")
             for field in ("weaponCategory", "wepmotionBothHandId", "wepmotionOneHandId"):
                 check(w.get(new, field) == w0.get(MERCY + level * 100, field), f"{new} {field}")
             check(w.get(new, "behaviorVariationId") == VAR and w.get(new, "equipModelId") == MODEL, f"{new} moveset")

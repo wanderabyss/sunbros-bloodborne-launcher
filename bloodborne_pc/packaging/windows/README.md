@@ -58,7 +58,7 @@ The renderer loads the bridge at run
 time (`vk_dlss.cpp`), adds the Vulkan extensions NGX asks for, and DLSS gets the same inputs as
 FSR 3 (scene color, depth, render-pixel motion vectors, jitter). `BB_DLSS=0` turns it off.
 
-The launcher texts are written in English with the Russian beside them; the other languages
+The launcher texts are written in English; the other languages
 are in `launcher/bbport_lang.py` (one list per language in the order of `KEYS`; a missing or
 empty text falls back to English). The icon (`launcher/bloodborne.ico`/`.png`) is drawn by
 `packaging/windows/make_icon.py` and built into `Bloodborne.exe`, `bb-probe.exe` (the game

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Translations of the Windows launcher. KEYS holds the English texts; every language maps each
 of them to its translation, so a key added or removed here cannot shift the others
-(tests/test_launcher_translations.py checks that every language has exactly KEYS). Russian lives
-next to the English text in bbport_launcher_win.py. Missing or empty entries fall back to English."""
+(tests/test_launcher_translations.py checks that every language has exactly KEYS).
+Missing or empty entries fall back to English."""
 
 KEYS = [
     'Play', 'Graphics', 'Display & FPS', 'Game & effects', 'Mods & patches', 'Advanced', 'Log',
@@ -2768,13 +2768,13 @@ TRANSLATIONS = {
     },
 }
 
-LANGUAGE_NAMES = [('', ('System', 'Как в системе')), ('en', ('English',)), ('ru', ('Русский',)),
-                  ('ar', ('العربية',)), ('es', ('Español',)), ('pt', ('Português (Brasil)',)),
-                  ('fr', ('Français',)), ('de', ('Deutsch',)), ('it', ('Italiano',)),
-                  ('pl', ('Polski',)), ('tr', ('Türkçe',)), ('zh', ('简体中文',)), ('ja', ('日本語',)),
-                  ('ko', ('한국어',))]
+LANGUAGE_NAMES = [('', 'System'), ('en', 'English'),
+                  ('ar', 'العربية'), ('es', 'Español'), ('pt', 'Português (Brasil)'),
+                  ('fr', 'Français'), ('de', 'Deutsch'), ('it', 'Italiano'),
+                  ('pl', 'Polski'), ('tr', 'Türkçe'), ('zh', '简体中文'), ('ja', '日本語'),
+                  ('ko', '한국어')]
 # Windows primary language ids (GetUserDefaultUILanguage() & 0x3ff) -> launcher language.
-WINDOWS_LANGUAGES = {0x19: 'ru', 0x01: 'ar', 0x0a: 'es', 0x16: 'pt', 0x0c: 'fr', 0x07: 'de', 0x10: 'it',
+WINDOWS_LANGUAGES = {0x01: 'ar', 0x0a: 'es', 0x16: 'pt', 0x0c: 'fr', 0x07: 'de', 0x10: 'it',
                      0x15: 'pl', 0x1f: 'tr', 0x04: 'zh', 0x11: 'ja', 0x12: 'ko'}
 
 from bbport_lang_more import MORE, MORE_KEYS

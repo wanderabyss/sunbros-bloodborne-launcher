@@ -93,7 +93,9 @@ the guide. They are made from your own game files at start, which stay unchanged
   puts the character back. The Hunter's Dream also hands you every Caryll Rune once (the best tier
   of each, and the six oath runes). For everything else, ShopEdit sells it for free. The NG+7 enemy
   attack limit (`ng7_attack_cap`) can hold enemy attack to 2x, 1.5x or 1.2x a first playthrough;
-  enemy health and echoes stay at NG+7.
+  enemy health and echoes stay at NG+7. Every weapon you hold also deals 2x damage (melee and
+  firearms, the added weapons included; the Stormforged hammers' numbers below already are that
+  2x), while bare fists and hunter NPCs hit as before.
 - **Hunter's Dream mirror** (`pc_mirror_appearance`): the workshop mirror opens the appearance
   editor, the developers' unused "Put on Disguise".
 - **Two invaders** (`pc_two_invaders`) in Mensis, Mergo's Loft, the Nightmare Frontier and the
@@ -111,7 +113,7 @@ the guide. They are made from your own game files at start, which stay unchanged
     overcharges you as the charged Tonitrus does for 10 s; the transform back to the sword does too,
     for 4 s. In hammer form the head carries Bolt Paper's glow, and both transforms flash with a
     bolt at the head. Its damage is split: 150 physical and 110 bolt at +10 (the Kirkhammer: 210 physical).
-- **NG+7 hammer** (`pc_ng7_hammer`, brings Hunter's Arsenal): the Bath Messengers also sell the Stormforged Kirkhammer at +0 for 10,000 Blood Echoes, upgraded the normal way: Thunderwright's Kirkhammer with 180 physical, 132 bolt and stronger Arcane scaling (130) at +10. Every player in a session needs it on. With it off, one in a save becomes the Kirkhammer at the same level. Thunderwright's Kirkhammer and the Stormforged Kirkhammer each also come in Uncanny and Lost versions, which differ only in their gem slots.
+- **NG+7 hammer** (`pc_ng7_hammer`, brings Hunter's Arsenal): the Bath Messengers also sell the Stormforged Kirkhammer at +0 for 10,000 Blood Echoes, upgraded the normal way: Thunderwright's Kirkhammer with 360 physical, 264 bolt and stronger Arcane scaling (130) at +10. Every player in a session needs it on. With it off, one in a save becomes the Kirkhammer at the same level. Thunderwright's Kirkhammer and the Stormforged Kirkhammer each also come in Uncanny and Lost versions, which differ only in their gem slots.
 - **NG+7 Sojin Chikage** (`pc_ng7_chikage`, brings Hunter's Arsenal): the Bath Messengers also sell three Bloodsworn weapons at +0 for 10,000 Blood Echoes each, upgraded the normal way: the Sojin Chikage with 221 physical and stronger Bloodtinge scaling (143) at +10. Every player in a session needs it on. With it off, one in a save becomes its Chikage at the same level.
     Its hammer head is its own: the stone block made dark iron, with Elder Futhark runes and a
     Norse braid that glow lightning blue (made from your own Kirkhammer textures; the Kirkhammer keeps its stone).
