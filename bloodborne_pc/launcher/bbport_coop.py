@@ -370,10 +370,10 @@ def bundled_server():
     return None
 
 
-# BBSC 0.0.2's bbsc.dll with this port's fix (packaging/windows/bbsc): after a boss wipe the guest
-# came back alive in the host's world, but its death curtain set the game's loading screen to idle
-# while it was still up, so the guest played on behind a "Bloodborne" screen that never closed.
-# Only the guest's own screen changes: it still plays with players on BBSC's own build.
+# BBSC 0.0.2's bbsc.dll with this port's fixes (packaging/windows/bbsc, README.md): the guest's
+# "Bloodborne" loading screen that never closed after a boss wipe, and changes on both sides to
+# wipes after a respawn in place, enemy scaling and the bell checks. The network protocol is
+# BBSC's, so it still connects with players on another build.
 BBSC_FIX_BACKUP = 'bbsc.dll.before-bbport-fix'
 
 

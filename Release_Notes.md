@@ -1,5 +1,26 @@
 # Release Notes
 
+## [4.4.6+build112926.212445] — 2026-11-29
+### Co-op: a boss resets after a wipe, and scaling and bell checks start sooner
+<!-- launcher:
+### Co-op fixes (BBSC)
+
+- Fixed: dying with nobody left alive after a respawn in place revived you at the lamp, so a boss kept its health. The host now reloads and the guest waits for it.
+- Changed: enemy scaling and the bell checks start seconds after start-up instead of after a long memory scan.
+- Added: log lines for boss health and the bell icon.
+- Co-op: every player should update. Not yet checked in play.
+-->
+
+- **Wipe after a respawn in place:** with no living partner, the host now gets the game's reload and a guest waits for it. Before, the player was revived at the lamp and a boss kept its HP.
+- **Scaling and bells sooner:** enemy scaling and the Silencing Blank, invasion and Duel Bell checks no longer wait for a memory scan that took 76-149 s and once never finished.
+- **Diagnostics:** `BBSC boss HP` and `BBSC bell effects` lines in the co-op log. The missing bell icon after a boss-room death is not fixed; the new lines are there to find its cause.
+- **Co-op:** every player should update. The network protocol is unchanged, so an older build can still connect, but a wipe then behaves differently on each side.
+- **Not yet checked in play.** Built from BBSC 0.0.2 with this port's two patches; the rules have their own tests.
+
+[Changelog](docs/changelog/changelog-2026-11-29-4.4.6.md)
+
+---
+
 ## [4.4.5+build112926.133603] — 2026-11-29
 ### NG+7 world: every weapon hits twice as hard; no HP drain on the Sojin twin blades
 <!-- launcher:

@@ -1,0 +1,863 @@
+From 63e660f1a6a3a6c8a81f3b2a4cb227c24047e3e6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 21:15:20 -0500
+Subject: [PATCH] Co-op: wipe after a respawn in place, scaling and bell
+ tables, diagnostics
+
+Four changes on top of the loading-screen fix. None changes the network
+protocol: no packet, field or message type is added or altered.
+
+- Repeat deaths (core/bbsc_death_rules.h): a death after a respawn in
+  place gets no death step, and the watchdog revived the player at the
+  lamp even when nobody was alive, so a boss kept its HP through a wipe.
+  It now follows the death step: with nobody alive the host reloads and
+  the guest waits for that reload.
+- Scaling: the rows are written first to the tables the game itself reads,
+  ready seconds after start-up. The memory scan (76-149 s, once never
+  finished) then adds every other copy, as before
+  (core/bbsc_scaling_rules.h: a known row is not rewritten from scratch).
+- Bells: the Blank, invasion and Duel Bell checks are published from the
+  game's own tables too, and match the player's effects by id. The scan
+  still writes every table copy.
+- Diagnostics: "BBSC boss HP" during a boss fight and "BBSC bell
+  effects" when the bells' effects on the local player change.
+
+Not checked in play. Tests: mod/tests/test_bbsc_death_rules.cpp and
+test_bbsc_scaling_rules.cpp.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ emulator/CMakeLists.txt                       |   2 +
+ emulator/mod/tests/test_bbsc_death_rules.cpp  |  50 +++
+ .../mod/tests/test_bbsc_scaling_rules.cpp     |  51 +++
+ emulator/src/core/bbsc_death_rules.h          |  40 ++
+ emulator/src/core/bbsc_scaling_rules.h        |  44 ++
+ emulator/src/core/bloodborne_re.cpp           | 394 +++++++++++++-----
+ 6 files changed, 487 insertions(+), 94 deletions(-)
+ create mode 100644 emulator/mod/tests/test_bbsc_death_rules.cpp
+ create mode 100644 emulator/mod/tests/test_bbsc_scaling_rules.cpp
+ create mode 100644 emulator/src/core/bbsc_death_rules.h
+ create mode 100644 emulator/src/core/bbsc_scaling_rules.h
+
+diff --git a/emulator/CMakeLists.txt b/emulator/CMakeLists.txt
+index 6ea068e..95ac3d1 100644
+--- a/emulator/CMakeLists.txt
++++ b/emulator/CMakeLists.txt
+@@ -963,8 +963,10 @@ if (ARCHITECTURE STREQUAL "x86_64")
+              mod/bbsc_discord.cpp
+              src/core/bbsc_cinematic.cpp
+              src/core/bbsc_cinematic.h
++             src/core/bbsc_death_rules.h
+              src/core/bbsc_loading_rules.h
+              src/core/bbsc_persistence.h
++             src/core/bbsc_scaling_rules.h
+              src/core/bbsc_memscan.cpp
+              src/core/bbsc_memscan.h
+              src/core/bloodborne_re.cpp
+diff --git a/emulator/mod/tests/test_bbsc_death_rules.cpp b/emulator/mod/tests/test_bbsc_death_rules.cpp
+new file mode 100644
+index 0000000..43daa73
+--- /dev/null
++++ b/emulator/mod/tests/test_bbsc_death_rules.cpp
+@@ -0,0 +1,50 @@
++// SPDX-FileCopyrightText: Copyright 2026 CLS_AMG
++// SPDX-License-Identifier: GPL-2.0-or-later
++//
++// What BBSC does with a repeat death (core/bbsc_death_rules.h). Build and run:
++//   clang++ -std=c++20 -I ../../src test_bbsc_death_rules.cpp -o test_bbsc_death_rules.exe
++//   ./test_bbsc_death_rules.exe
++//
++// A repeat death is a death in a load where the game's death script already ran (it runs once per
++// load), so BBSC's watchdog decides alone. It must follow the death step's own rules: a boss fight
++// with a partner alive waits, nobody alive is a wipe (the host reloads, the guest waits for it).
++#include <cstdio>
++
++#include "core/bbsc_death_rules.h"
++
++namespace {
++using Core::Bbsc::RepeatDeath;
++using Core::Bbsc::RepeatDeathFor;
++int failures = 0;
++
++void Expect(bool boss, bool partner, bool guest, bool right_after, RepeatDeath want,
++            const char* why) {
++    if (RepeatDeathFor(boss, partner, guest, right_after) != want) {
++        std::printf("FAIL %s\n", why);
++        ++failures;
++    }
++}
++} // namespace
++
++int main() {
++    using enum RepeatDeath;
++    // Co-op 2026-11-29 02:24 (host log): a lamp respawn without a reload at 02:21, then Vicar
++    // Amelia; the guest died at 02:23:04, the host at 02:23:57. The watchdog revived the host at
++    // the lamp and the boss kept its HP: nobody was alive, so it was a wipe and needed the reload.
++    Expect(true, false, false, false, Reload, "host: boss wipe after a respawn in place");
++    Expect(false, false, false, false, Reload, "host: nobody alive, no boss");
++    Expect(true, false, true, false, WaitForHost, "guest: boss wipe, the host reloads");
++    Expect(false, false, true, false, WaitForHost, "guest: nobody alive, no boss");
++    Expect(true, false, false, true, Reload, "host: wipe right after a respawn");
++    // A partner alive: as before.
++    Expect(true, true, false, false, Spectate, "host: boss fight, partner fighting on");
++    Expect(true, true, true, false, Spectate, "guest: boss fight, partner fighting on");
++    Expect(false, true, false, false, RespawnInPlace, "host: no boss, partner alive");
++    Expect(false, true, true, false, RespawnInPlace, "guest: no boss, partner alive");
++    Expect(false, true, false, true, Reload, "host: died again right after a respawn");
++    Expect(false, true, true, true, ReloadBesideHost, "guest: died again right after a respawn");
++    if (failures == 0) {
++        std::printf("ok: repeat death rule\n");
++    }
++    return failures == 0 ? 0 : 1;
++}
+diff --git a/emulator/mod/tests/test_bbsc_scaling_rules.cpp b/emulator/mod/tests/test_bbsc_scaling_rules.cpp
+new file mode 100644
+index 0000000..359bc4e
+--- /dev/null
++++ b/emulator/mod/tests/test_bbsc_scaling_rules.cpp
+@@ -0,0 +1,51 @@
++// SPDX-FileCopyrightText: Copyright 2026 CLS_AMG
++// SPDX-License-Identifier: GPL-2.0-or-later
++//
++// How a later scaling pass adds to the rows already scaled (core/bbsc_scaling_rules.h). Build and run:
++//   clang++ -std=c++20 -I ../../src test_bbsc_scaling_rules.cpp -o test_bbsc_scaling_rules.exe
++//   ./test_bbsc_scaling_rules.exe
++//
++// The game's own tables are scaled first, then the memory scan adds the other copies. The scan finds
++// the first copy again, by then rewritten for the guests: its stagger base must not be read again.
++#include <cstdint>
++#include <cstdio>
++#include <vector>
++
++#include "core/bbsc_scaling_rules.h"
++
++namespace {
++struct Npc {
++    std::uint64_t row;
++    std::int16_t armor;
++};
++int failures = 0;
++
++void Expect(bool ok, const char* why) {
++    if (!ok) {
++        std::printf("FAIL %s\n", why);
++        ++failures;
++    }
++}
++} // namespace
++
++int main() {
++    std::vector<Npc> npcs;
++    Expect(Core::Bbsc::AddScaledNpc(npcs, Npc{0x1000, 80}), "first pass: a new row is added");
++    // The same row again, its stagger by then written for one guest.
++    Expect(!Core::Bbsc::AddScaledNpc(npcs, Npc{0x1000, 96}), "a known row is not added again");
++    Expect(npcs.size() == 1 && npcs[0].armor == 80, "a known row keeps its first stagger base");
++    Expect(Core::Bbsc::AddScaledNpc(npcs, Npc{0x2000, 80}), "another copy's row is added");
++    Expect(npcs.size() == 2, "both copies are scaled");
++
++    std::vector<std::uint64_t> effects;
++    Expect(Core::Bbsc::AddScaledRow(effects, 0x3000), "a new SpEffect row is added (and copied)");
++    Expect(!Core::Bbsc::AddScaledRow(effects, 0x3000),
++           "a known SpEffect row is not copied over again: it carries the guests' rates");
++    Expect(Core::Bbsc::AddScaledRow(effects, 0x4000), "another copy's SpEffect row is added");
++    Expect(effects.size() == 2, "both SpEffect rows are kept");
++
++    if (failures == 0) {
++        std::printf("ok: scaling merge rule\n");
++    }
++    return failures == 0 ? 0 : 1;
++}
+diff --git a/emulator/src/core/bbsc_death_rules.h b/emulator/src/core/bbsc_death_rules.h
+new file mode 100644
+index 0000000..ce2e888
+--- /dev/null
++++ b/emulator/src/core/bbsc_death_rules.h
+@@ -0,0 +1,40 @@
++// SPDX-FileCopyrightText: Copyright 2026 CLS_AMG
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++// BBSC: what a repeat death leads to. No game memory here, so it is tested on its own
++// (mod/tests/test_bbsc_death_rules.cpp). Shared by the emulator and the mod DLL.
++//
++// The game's death script runs once per load. A death after a respawn in place (no reload) gets no
++// death step, so TickBbscDeadWatchdog decides. It must follow the death step's rules
++// (ArmBbscSpectate): with a partner alive, a boss fight waits and anything else respawns at the
++// lamp; with nobody alive it is a wipe, so the host reloads (the boss resets) and the guest waits
++// for that reload. Co-op 2026-11-29: the watchdog revived a host at the lamp in a boss wipe and the
++// boss kept its HP.
++
++#pragma once
++
++namespace Core::Bbsc {
++
++enum class RepeatDeath {
++    Spectate,         // wait for the boss kill or for nobody to be left alive
++    RespawnInPlace,   // the death curtain, then the last lamp, no reload
++    Reload,           // the game's reload (host, or no session)
++    WaitForHost,      // guest: wait for the host's reload, then follow it
++    ReloadBesideHost, // guest: a full reload beside the living host
++};
++
++constexpr RepeatDeath RepeatDeathFor(bool boss_fight, bool partner_alive, bool guest,
++                                     bool right_after_respawn) {
++    if (partner_alive && boss_fight) {
++        return RepeatDeath::Spectate;
++    }
++    if (!partner_alive) {
++        return guest ? RepeatDeath::WaitForHost : RepeatDeath::Reload;
++    }
++    if (right_after_respawn) {
++        return guest ? RepeatDeath::ReloadBesideHost : RepeatDeath::Reload;
++    }
++    return RepeatDeath::RespawnInPlace;
++}
++
++} // namespace Core::Bbsc
+diff --git a/emulator/src/core/bbsc_scaling_rules.h b/emulator/src/core/bbsc_scaling_rules.h
+new file mode 100644
+index 0000000..1ca1e4d
+--- /dev/null
++++ b/emulator/src/core/bbsc_scaling_rules.h
+@@ -0,0 +1,44 @@
++// SPDX-FileCopyrightText: Copyright 2026 CLS_AMG
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++// BBSC: how a later scaling pass adds to the rows already scaled. No game memory here, so it is
++// tested on its own (mod/tests/test_bbsc_scaling_rules.cpp). Shared by the emulator and the mod DLL.
++//
++// BBport keeps two copies of the param tables. The one the game's repository points to is scaled
++// first (ready seconds after start-up); the memory scan then adds the others. A row already known is
++// left as it is: its SpEffect row carries the guests' rates, and an NPC row's stagger value was
++// rewritten for them, so the base is the one read the first time.
++
++#pragma once
++
++#include <type_traits>
++#include <vector>
++
++namespace Core::Bbsc {
++
++// Adds a SpEffect row address. False when it is known already (it must not be copied over again).
++template <typename Address>
++bool AddScaledRow(std::vector<Address>& rows, std::type_identity_t<Address> row) {
++    for (const Address known : rows) {
++        if (known == row) {
++            return false;
++        }
++    }
++    rows.push_back(row);
++    return true;
++}
++
++// Adds a scaled NPC (a struct with a `row` address). False when its row is known: the first entry,
++// with its stagger base, stays.
++template <typename Npc>
++bool AddScaledNpc(std::vector<Npc>& npcs, const Npc& npc) {
++    for (const Npc& known : npcs) {
++        if (known.row == npc.row) {
++            return false;
++        }
++    }
++    npcs.push_back(npc);
++    return true;
++}
++
++} // namespace Core::Bbsc
+diff --git a/emulator/src/core/bloodborne_re.cpp b/emulator/src/core/bloodborne_re.cpp
+index fe3896d..134b4d8 100644
+--- a/emulator/src/core/bloodborne_re.cpp
++++ b/emulator/src/core/bloodborne_re.cpp
+@@ -38,9 +38,11 @@
+ #include "common/memory_patcher.h"
+ #include "common/path_util.h"
+ #include "common/singleton.h"
++#include "core/bbsc_death_rules.h"
+ #include "core/bbsc_loading_rules.h"
+ #include "core/bbsc_memscan.h"
+ #include "core/bbsc_persistence.h"
++#include "core/bbsc_scaling_rules.h"
+ #include "core/bbsc_cinematic.h"
+ #include "imgui/bbsc_loading_layer.h"
+ #include "core/cpu_patches.h"
+@@ -13446,40 +13448,53 @@ void TickBbscDeadWatchdog() {
+         return;
+     }
+     bbsc_dead_since_ms = 0;
+-    if (repeat && BbscBossFightAtDeath() && LivingPartnerExists()) {
+-        // Same rule as the death step: in a boss fight the dead player waits for the boss kill or
+-        // for nobody to be left alive (TickBbscSpectate).
+-        bbsc_spectate_name = "repeat death";
+-        bbsc_spectate_since_ms = now;
+-        bbsc_spectate_alone_since_ms = 0;
+-        bbsc_boss_cleared_since_ms = 0;
+-        bbsc_death_mode = BbscDeathMode::Spectate;
+-        bbsc_spectate_active = true;
+-        LOG_INFO(Debug, "BBSC death: repeat death in a boss fight (session state {}) -> spectate "
+-                        "until the boss dies or nobody is alive",
+-                 session_state);
+-        BBSC_TIMELINE("DEATH", "death: repeat death in a boss fight (session state {}) -> spectate "
+-                        "until the boss dies or nobody is alive",
+-                 session_state);
+-        return;
+-    }
+     if (repeat) {
+-        LOG_INFO(Debug,
+-                 "BBSC death: repeat death in the same load (the game's death script only runs "
+-                 "once per load), handled by BBSC after {} ms (session state {}, echoes {})",
+-                 limit, session_state, bbsc_echoes_at_death);
+-        BBSC_TIMELINE("DEATH", "death: repeat death in the same load (the game's death script only runs "
+-                 "once per load), handled by BBSC after {} ms (session state {}, echoes {})",
+-                 limit, session_state, bbsc_echoes_at_death);
+-    } else {
+-        LOG_WARNING(Debug,
+-                    "BBSC death watchdog: dead for {} ms with no respawn (session state {}, "
+-                    "spectate {}), reviving",
+-                    limit, session_state, bbsc_spectate_active);
+-    }
+-    bbsc_spectate_active = false;
+-    if (BbscDiedRightAfterRespawn("watchdog")) {
+-        if (session_state == 6 && LivingPartnerExists()) {
++        // The death step's rules (ArmBbscSpectate), see core/bbsc_death_rules.h. Co-op 2026-11-29:
++        // a boss wipe after a respawn in place came here and revived the host at the lamp with the
++        // boss still hurt; nobody alive is a wipe, which needs the reload.
++        const bool boss = BbscBossFightAtDeath();
++        const bool partner = LivingPartnerExists();
++        const bool guest = session_state == 6;
++        const bool right_after = partner && !boss && BbscDiedRightAfterRespawn("watchdog");
++        using Core::Bbsc::RepeatDeath;
++        switch (Core::Bbsc::RepeatDeathFor(boss, partner, guest, right_after)) {
++        case RepeatDeath::Spectate:
++            // In a boss fight the dead player waits for the boss kill or for nobody to be left
++            // alive (TickBbscSpectate).
++            bbsc_spectate_name = "repeat death";
++            bbsc_spectate_since_ms = now;
++            bbsc_spectate_alone_since_ms = 0;
++            bbsc_boss_cleared_since_ms = 0;
++            bbsc_death_mode = BbscDeathMode::Spectate;
++            bbsc_spectate_active = true;
++            LOG_INFO(Debug, "BBSC death: repeat death in a boss fight (session state {}) -> "
++                            "spectate until the boss dies or nobody is alive",
++                     session_state);
++            BBSC_TIMELINE("DEATH", "death: repeat death in a boss fight (session state {}) -> "
++                                   "spectate until the boss dies or nobody is alive",
++                          session_state);
++            return;
++        case RepeatDeath::WaitForHost:
++            // As the death step's guest_waits_for_host: TickBbscSpectate follows the host's
++            // reload once the host is alive again.
++            bbsc_spectate_name = "repeat death";
++            bbsc_spectate_since_ms = now;
++            bbsc_spectate_chr = GetLocalPlayerCharacter();
++            bbsc_spectate_alone_since_ms = 0;
++            bbsc_spectate_logged_wait = false;
++            bbsc_boss_cleared_since_ms = 0;
++            bbsc_spectate_saw_wipe = true;
++            bbsc_spectate_wipe_warped = false;
++            bbsc_spectate_host_back_ms = 0;
++            bbsc_spectate_revivals_at_death = bbsc_peer_revivals.load();
++            bbsc_death_mode = BbscDeathMode::Spectate;
++            bbsc_spectate_active = true;
++            LOG_INFO(Debug, "BBSC death: repeat death with nobody alive (guest) -> wait for the "
++                            "host's reload");
++            BBSC_TIMELINE("DEATH", "death: repeat death with nobody alive (guest) -> wait for the "
++                                   "host's reload");
++            return;
++        case RepeatDeath::ReloadBesideHost:
+             // Guest: hand over to TickBbscSpectate's wipe path (full reload beside the host).
+             bbsc_spectate_name = "repeat death";
+             bbsc_spectate_since_ms = now;
+@@ -13494,11 +13509,64 @@ void TickBbscDeadWatchdog() {
+             bbsc_spectate_active = true;
+             LOG_INFO(Debug, "BBSC death: guest reloads beside the host instead");
+             return;
++        case RepeatDeath::Reload:
++            bbsc_spectate_active = false;
++            if (session_state == 3 && !partner && RemoteInvaderCount() > 0) {
++                // As the death step: the host beaten with an invader in the world ends the session
++                // the vanilla way, which sends the invader home too.
++                SuspendBbscPersistenceOnce("host died during an invasion");
++            }
++            LOG_INFO(Debug, "BBSC death: repeat death, {} (session state {}, echoes {}) -> the "
++                            "game's reload",
++                     partner ? "right after a respawn in place" : "nobody alive (wipe)",
++                     session_state, bbsc_echoes_at_death);
++            BBSC_TIMELINE("DEATH", "death: repeat death, {} (session state {}, echoes {}) -> the "
++                                   "game's reload",
++                          partner ? "right after a respawn in place" : "nobody alive (wipe)",
++                          session_state, bbsc_echoes_at_death);
++            BbscApplyDeathPenalty("watchdog");
++            RequestBbscDeathReload(partner ? "watchdog: repeat death right after a respawn in place"
++                                           : "watchdog: repeat death with nobody alive");
++            return;
++        case RepeatDeath::RespawnInPlace:
++            LOG_INFO(Debug,
++                     "BBSC death: repeat death in the same load (the game's death script only runs "
++                     "once per load), handled by BBSC after {} ms (session state {}, echoes {})",
++                     limit, session_state, bbsc_echoes_at_death);
++            BBSC_TIMELINE("DEATH", "death: repeat death in the same load (the game's death script only runs "
++                     "once per load), handled by BBSC after {} ms (session state {}, echoes {})",
++                     limit, session_state, bbsc_echoes_at_death);
++            break;
++        }
++    } else {
++        LOG_WARNING(Debug,
++                    "BBSC death watchdog: dead for {} ms with no respawn (session state {}, "
++                    "spectate {}), reviving",
++                    limit, session_state, bbsc_spectate_active);
++        bbsc_spectate_active = false;
++        if (BbscDiedRightAfterRespawn("watchdog")) {
++            if (session_state == 6 && LivingPartnerExists()) {
++                // Guest: hand over to TickBbscSpectate's wipe path (full reload beside the host).
++                bbsc_spectate_name = "repeat death";
++                bbsc_spectate_since_ms = now;
++                bbsc_spectate_chr = GetLocalPlayerCharacter();
++                bbsc_spectate_alone_since_ms = 0;
++                bbsc_boss_cleared_since_ms = 0;
++                bbsc_spectate_saw_wipe = true;
++                bbsc_spectate_wipe_warped = false;
++                bbsc_spectate_host_back_ms = now - BbscWipeHostSettleMs;
++                bbsc_spectate_revivals_at_death = bbsc_peer_revivals.load();
++                bbsc_death_mode = BbscDeathMode::Spectate;
++                bbsc_spectate_active = true;
++                LOG_INFO(Debug, "BBSC death: guest reloads beside the host instead");
++                return;
++            }
++            BbscApplyDeathPenalty("watchdog");
++            RequestBbscDeathReload("watchdog: repeat death right after a respawn in place");
++            return;
+         }
+-        BbscApplyDeathPenalty("watchdog");
+-        RequestBbscDeathReload("watchdog: repeat death right after a respawn in place");
+-        return;
+     }
++    bbsc_spectate_active = false;
+     BbscApplyDeathPenalty("watchdog");
+     if (!StartBbscDeathCurtain("watchdog") && !BbscRespawnInPlace("watchdog")) {
+         RequestBbscDeathReload("watchdog: respawn in place failed");
+@@ -13536,6 +13604,10 @@ struct BbscScaledNpc {
+ 
+ enum class BbscScaleState : int { Idle, Scanning, Ready, Failed };
+ std::atomic<BbscScaleState> bbsc_scale_state{BbscScaleState::Idle};
++// Written only by the scaling thread, under the mutex: the game's own tables first, then the scan
++// adds the other copies while the game thread is already scaling.
++std::mutex bbsc_scale_rows_mutex;
++bool bbsc_scale_new_rows = false;       // rows added since the game thread last wrote the rates
+ std::vector<u64> bbsc_scale_rows_enemy; // SpEffect 7502 rows (every table copy found)
+ std::vector<u64> bbsc_scale_rows_boss;  // SpEffect 7503 rows
+ std::vector<BbscScaledNpc> bbsc_scaled_npcs;
+@@ -13720,13 +13792,37 @@ u64 BbscGameParamTable(std::string_view type) {
+     return 0;
+ }
+ 
+-void PrepareBbscScaling() {
++// One pass over the tables the game itself reads (`scan` false) or over every copy the memory scan
++// finds (`scan` true). Rows already scaled by an earlier pass are left as they are
++// (core/bbsc_scaling_rules.h). True when this pass found the scaling rows and NPC rows.
++bool PrepareBbscScaling(bool scan) {
+     const s64 started = SteadyNowMs();
+-    bbsc_scale_rows_enemy.clear();
+-    bbsc_scale_rows_boss.clear();
+-    bbsc_scaled_npcs.clear();
+-    const auto speffect_tables = FindBbscParamTables("SP_EFFECT_PARAM_ST");
+-    const auto npc_tables = FindBbscParamTables("NPC_PARAM_ST");
++    // This thread is the only writer, so its copies are made without the lock.
++    std::vector<u64> rows_enemy = bbsc_scale_rows_enemy;
++    std::vector<u64> rows_boss = bbsc_scale_rows_boss;
++    std::vector<BbscScaledNpc> npcs = bbsc_scaled_npcs;
++    // The game's own tables are ready ~11 s after start-up (as the kit's): the memory scan took
++    // 76-149 s in co-op 2026-11-29 and never finished in one 10-minute run, so Vicar Amelia spawned
++    // unscaled (bosses x1.00 with a guest) or got x2.00 45 s into the fight. The scan still runs
++    // after them, for the other copies.
++    std::vector<u64> speffect_tables;
++    std::vector<u64> npc_tables;
++    const char* tables_from = "game's own tables";
++    if (scan) {
++        tables_from = "memory scan";
++        speffect_tables = FindBbscParamTables("SP_EFFECT_PARAM_ST");
++        npc_tables = FindBbscParamTables("NPC_PARAM_ST");
++    } else {
++        const u64 sp = BbscGameParamTable("SP_EFFECT_PARAM_ST");
++        const u64 npc = BbscGameParamTable("NPC_PARAM_ST");
++        if (sp == 0 || npc == 0) {
++            return false; // not loaded yet: the loop asks again
++        }
++        speffect_tables.push_back(sp);
++        npc_tables.push_back(npc);
++    }
++    size_t found_effects = 0;
++    size_t found_npcs = 0;
+     size_t enemies = 0;
+     size_t bosses = 0;
+     size_t full = 0;
+@@ -13740,12 +13836,15 @@ void PrepareBbscScaling() {
+         if (source == 0 || enemy == 0 || boss == 0 || ReadValue<float>(source, 16) != 1.5F) {
+             continue;
+         }
++        ++found_effects;
++        if (!Core::Bbsc::AddScaledRow(rows_enemy, enemy)) {
++            continue; // scaled by an earlier pass: it carries the guests' rates
++        }
+         std::array<u8, SpEffectRowSize> clean{};
+         std::memcpy(clean.data(), reinterpret_cast<const void*>(source), clean.size());
+         std::memcpy(reinterpret_cast<void*>(enemy), clean.data(), clean.size());
+         std::memcpy(reinterpret_cast<void*>(boss), clean.data(), clean.size());
+-        bbsc_scale_rows_enemy.push_back(enemy);
+-        bbsc_scale_rows_boss.push_back(boss);
++        Core::Bbsc::AddScaledRow(rows_boss, boss);
+     }
+     for (const u64 table : npc_tables) {
+         const u16 count = ReadValue<u16>(table, 0x0A);
+@@ -13783,21 +13882,43 @@ void PrepareBbscScaling() {
+                 ++full;
+                 continue;
+             }
+-            bbsc_scaled_npcs.push_back({row, ReadValue<s16>(row, 280), boss});
+-            ++(boss ? bosses : enemies);
++            ++found_npcs;
++            if (Core::Bbsc::AddScaledNpc(npcs, BbscScaledNpc{row, ReadValue<s16>(row, 280), boss})) {
++                ++(boss ? bosses : enemies);
++            }
+         }
+     }
+-    const bool ok = !bbsc_scale_rows_enemy.empty() && !bbsc_scaled_npcs.empty();
+-    if (!ok) {
+-        bbsc_scale_state = BbscScaleState::Failed;
+-        return;
++    if (found_effects == 0 || found_npcs == 0) {
++        // Said once: the start-up loop keeps trying.
++        static std::atomic<bool> said{false};
++        if (!said.exchange(true)) {
++            LOG_INFO(Debug,
++                     "BBSC scaling: not ready yet ({}: {} SpEffect / {} NpcParam table(s), {} "
++                     "with the scaling rows, {} NPC rows scaled) - trying again",
++                     tables_from, speffect_tables.size(), npc_tables.size(), found_effects,
++                     found_npcs);
++        }
++        return false;
++    }
++    const size_t effect_copies = rows_enemy.size();
++    const size_t npc_rows = npcs.size();
++    {
++        std::scoped_lock lock{bbsc_scale_rows_mutex};
++        bbsc_scale_rows_enemy = std::move(rows_enemy);
++        bbsc_scale_rows_boss = std::move(rows_boss);
++        bbsc_scaled_npcs = std::move(npcs);
++        bbsc_scale_new_rows = true;
+     }
+     LOG_INFO(Debug,
+-             "BBSC scaling: {} SpEffect / {} NpcParam table(s) found in {} ms; {} enemy and {} boss "
+-             "rows carry the scaling effect ({} with no free slot, {} NPC hunter rows left unscaled){}",
+-             speffect_tables.size(), npc_tables.size(), SteadyNowMs() - started, enemies, bosses,
+-             full, hunters, ok ? "" : " - NOT READY, no scaling this session");
+-    bbsc_scale_state = ok ? BbscScaleState::Ready : BbscScaleState::Failed;
++             "BBSC scaling: {} SpEffect / {} NpcParam table(s) found in {} ms ({}); {} more enemy "
++             "and {} more boss rows carry the scaling effect ({} with no free slot, {} NPC hunter "
++             "rows left unscaled); {} SpEffect copies and {} NPC rows scaled in all",
++             speffect_tables.size(), npc_tables.size(), SteadyNowMs() - started, tables_from,
++             enemies, bosses, full, hunters, effect_copies, npc_rows);
++    BBSC_TIMELINE("SCALING", "scaling ready from the {} ({} SpEffect copies and {} NPC rows in all)",
++                  tables_from, effect_copies, npc_rows);
++    bbsc_scale_state = BbscScaleState::Ready;
++    return true;
+ }
+ 
+ void TickBbscScaling() {
+@@ -13825,9 +13946,11 @@ void TickBbscScaling() {
+     const int extra = GetBbscScalingGuests();
+     const std::string key = fmt::format("{} {} {} {} {} {}", extra, enemy_hp, boss_hp, damage,
+                                         enemy_stagger, boss_stagger);
+-    if (key == bbsc_scale_written) {
++    std::scoped_lock rows_lock{bbsc_scale_rows_mutex};
++    if (key == bbsc_scale_written && !bbsc_scale_new_rows) {
+         return;
+     }
++    bbsc_scale_new_rows = false;
+     const auto rate = [extra](int percent) {
+         return 1.0F + static_cast<float>(percent) * static_cast<float>(extra) / 100.0F;
+     };
+@@ -13891,6 +14014,13 @@ void TickBbscScaledMaxHp() {
+                                 ? std::clamp(ReadValue<s32>(blocks_info, 0x18) + 2, 0, 64)
+                                 : 0;
+     size_t fixed = 0;
++    // Co-op 2026-11-29: no log line showed whether the scaling reaches the boss. During a boss fight
++    // the non-local character with the biggest max HP (the boss) is logged with the scaling then
++    // written, when it changes.
++    const bool boss_fight = BossFightActive();
++    u64 big_chr = 0;
++    s32 big_hp = 0;
++    s32 big_max = 0;
+     for (s32 b = 0; b < block_count; ++b) {
+         const u64 block = ReadValue<u64>(world_chr, 0x850 + static_cast<size_t>(b) * 8);
+         if (!ReadablePointer(block, 0x10)) {
+@@ -13914,6 +14044,11 @@ void TickBbscScaledMaxHp() {
+             }
+             const s32 hp = ReadValue<s32>(data, 0xF8);
+             const s32 max_hp = ReadValue<s32>(data, 0xFC);
++            if (boss_fight && max_hp > big_max && max_hp < 10'000'000) {
++                big_chr = chr;
++                big_hp = hp;
++                big_max = max_hp;
++            }
+             if (max_hp <= 0 || hp <= max_hp || hp > max_hp * 20) {
+                 continue;
+             }
+@@ -13928,6 +14063,30 @@ void TickBbscScaledMaxHp() {
+         }
+     }
+     (void)fixed;
++    static u64 boss_chr = 0;
++    static s32 boss_max = 0;
++    static size_t boss_logged = 0;   // per fight
++    static size_t fights_logged = 0;
++    if (!boss_fight) {
++        if (boss_chr != 0) {
++            ++fights_logged;
++        }
++        boss_chr = 0;
++        boss_max = 0;
++        boss_logged = 0;
++    } else if (big_chr != 0 && (big_chr != boss_chr || big_max != boss_max) && boss_logged < 12 &&
++               fights_logged < 100) {
++        ++boss_logged;
++        boss_chr = big_chr;
++        boss_max = big_max;
++        LOG_INFO(Debug, "BBSC boss HP: {} / {} (character {:#x}; scaling written: \"{}\", session "
++                        "state {}, members {})",
++                 big_hp, big_max, big_chr, bbsc_scale_written, GetSessionState(),
++                 GetBbscSessionMemberCount(GetGlobalState()));
++        BBSC_TIMELINE("BOSS", "boss HP: {} / {} (scaling written: \"{}\", session state {}, members {})",
++                      big_hp, big_max, bbsc_scale_written, GetSessionState(),
++                      GetBbscSessionMemberCount(GetGlobalState()));
++    }
+ }
+ 
+ // Solid NPCs for a guest (2026-10-12, Weronika/Eryk test: "all NPCs are phantoms except the Dream
+@@ -13987,16 +14146,28 @@ void StartBbscScaling() {
+     }
+     bbsc_scale_state = BbscScaleState::Scanning;
+     std::thread{[] {
++        // The game's own tables first, every second for up to a minute (they load ~11 s after
++        // start-up), so that scaling does not wait for the memory scan.
++        bool own = false;
++        for (int attempt = 0; attempt < 60 && !own; ++attempt) {
++            std::this_thread::sleep_for(std::chrono::seconds(1));
++            own = PrepareBbscScaling(false);
++        }
++        // Then every copy the scan finds, as before: BBport keeps two, and the game's own may not be
++        // the only one it reads.
+         for (int attempt = 0; attempt < 36; ++attempt) {
+             std::this_thread::sleep_for(std::chrono::seconds(5));
+-            PrepareBbscScaling();
+-            if (bbsc_scale_state == BbscScaleState::Ready) {
++            if (PrepareBbscScaling(true)) {
+                 return;
+             }
+-            bbsc_scale_state = BbscScaleState::Scanning;
++        }
++        if (bbsc_scale_state == BbscScaleState::Ready) {
++            LOG_INFO(Debug, "BBSC scaling: the memory scan found no tables - only the game's own "
++                            "are scaled");
++            return;
+         }
+         bbsc_scale_state = BbscScaleState::Failed;
+-        LOG_INFO(Debug, "BBSC scaling: param tables not found after 3 minutes - no scaling");
++        LOG_INFO(Debug, "BBSC scaling: param tables not found - no scaling");
+     }}.detach();
+ }
+ // ---- PvP toggle item: the Duel Bell (2026-10-05) ------------------------------------------------
+@@ -14034,7 +14205,7 @@ constexpr u32 BbscPvpTeam = 21;
+ constexpr u32 BbscInvadableEffectId = 9020;
+ constexpr s64 BbscPvpSendMs = 1'000;
+ 
+-std::atomic<bool> bbsc_duel_bell_ready{false}; // every table copy done, effect rows published
++std::atomic<bool> bbsc_duel_bell_ready{false}; // effect rows published (game's own tables or the scan)
+ std::atomic<bool> bbsc_kit_rows_ready{false};  // kit goods rows ready in the game's own table
+ bool BbscKitParamsReady() {
+     return bbsc_kit_rows_ready.load(std::memory_order_acquire) ||
+@@ -14042,6 +14213,7 @@ bool BbscKitParamsReady() {
+ }
+ std::vector<u64> bbsc_duel_bell_effect_rows; // SpEffect 7511 rows (every table copy)
+ std::vector<u64> bbsc_blank_effect_rows;     // SpEffect 7 rows: the Silencing Blank (goods 111)
++constexpr s32 BbscBlankEffectId = 7;
+ std::vector<u64> bbsc_invadable_effect_rows; // SpEffect 9020 rows: "Bell Maiden" (invaders welcome)
+ std::atomic<bool> bbsc_pvp_on{false};
+ std::atomic<int> bbsc_pvp_request{-1}; // host side: a guest asked for this state (0 / 1)
+@@ -14117,9 +14289,9 @@ void PrepareBbscKitRows(u64 table) {
+ }
+ 
+ // Kit rows, the Duel Bell's row and its SpEffect in the given tables. `publish`: also hand the
+-// SpEffect rows to the game thread (the PvP / Blank / Bell Maiden checks) - only the full scan does
+-// that, once, so those keep every table copy as before. True when the Duel Bell row and its effect
+-// were found.
++// SpEffect rows to the game thread (the PvP / Blank / Bell Maiden checks) - once, by whichever comes
++// first: the game's own tables or the full scan. The checks match by id, so either set will do.
++// True when the Duel Bell row and its effect were found.
+ std::mutex bbsc_kit_prepare_mutex;
+ bool PrepareBbscDuelBellIn(const std::vector<u64>& goods_tables,
+                            const std::vector<u64>& speffect_tables, std::string_view source,
+@@ -14211,7 +14383,11 @@ void StartBbscDuelBell() {
+             if (goods == 0 || effects == 0 || BbscKitParamsReady()) {
+                 continue;
+             }
+-            if (PrepareBbscDuelBellIn({goods}, {effects}, "game's own tables", false)) {
++            // Published here too (co-op 2026-11-29: the memory scan below never found the SpEffect
++            // copies in 2 of 7 runs, so the Blank, invasion and Duel Bell checks stayed off all
++            // session and the scan ran every ~50 s until it gave up). The checks match by id
++            // (BbscLocalEffectIdActive), so the game's own rows are enough for them.
++            if (PrepareBbscDuelBellIn({goods}, {effects}, "game's own tables", true)) {
+                 bbsc_kit_rows_ready.store(true, std::memory_order_release);
+                 LOG_INFO(Debug, "BBSC kit: bells ready from the game's own tables after {} ms "
+                                 "(goods {:#x}, SpEffect {:#x}) - every copy follows from the scan",
+@@ -14226,13 +14402,17 @@ void StartBbscDuelBell() {
+         }
+     }}.detach();
+     std::thread{[started_ms] {
+-        for (int attempt = 0; attempt < 36 && !bbsc_duel_bell_ready; ++attempt) {
++        // Every copy (BBport keeps two), as before: until one scan pass has written them all,
++        // whether or not the game's own tables were published first (review 2026-11-29: a copy the
++        // game reads would keep vanilla bell rows if the scan stopped at the publish).
++        bool every_copy = false;
++        for (int attempt = 0; attempt < 36 && !every_copy; ++attempt) {
+             if (attempt != 0) {
+                 std::this_thread::sleep_for(std::chrono::seconds(5));
+             }
+-            PrepareBbscDuelBell();
++            every_copy = PrepareBbscDuelBell();
+         }
+-        if (bbsc_duel_bell_ready) {
++        if (every_copy) {
+             BBSC_TIMELINE("KIT", "every bell table copy ready after {} ms",
+                           SteadyNowMs() - started_ms);
+         }
+@@ -14686,31 +14866,16 @@ void TickBbscDuelBellGive() {
+ }
+ 
+ // True while the local player carries one of these SpEffect rows.
+-bool BbscLocalEffectActive(const std::vector<u64>& rows) {
+-    const u64 player = GetLocalPlayerCharacter();
+-    const u64 effects = ReadablePointer(player, 0x1D0) ? ReadValue<u64>(player, 0x1C8) : 0;
+-    if (!ReadablePointer(effects, 0x10)) {
+-        return false;
+-    }
+-    u64 entry = ReadValue<u64>(effects, 0x08);
+-    for (int guard = 0; entry != 0 && guard < 256; ++guard) {
+-        if (!ReadablePointer(entry, 0x60)) {
+-            return false;
+-        }
+-        const u64 row = ReadValue<u64>(entry, 0x48);
+-        for (const u64 wanted : rows) {
+-            if (row == wanted) {
+-                return true;
+-            }
+-        }
+-        entry = ReadValue<u64>(entry, 0x58);
+-    }
+-    return false;
++// By id rather than by row address: a node points at whichever table copy the game read it from,
++// and the published rows may be only the game's own copy.
++bool BbscLocalEffectIdActive(s32 id) {
++    // HasPlayerEffect skips nodes being removed (flags 0x800C0003) and nodes with no param.
++    return HasPlayerEffect(GetLocalPlayerCharacter(), id);
+ }
+ 
+ bool BbscDuelBellEffectActive() {
+     return bbsc_duel_bell_ready.load(std::memory_order_acquire) &&
+-           BbscLocalEffectActive(bbsc_duel_bell_effect_rows);
++           BbscLocalEffectIdActive(static_cast<s32>(BbscDuelBellEffectId));
+ }
+ 
+ // Silencing Blank used by the HOST (test 2026-10-05: the guest was kicked, froze and got "session
+@@ -14780,6 +14945,46 @@ bool BbscEraseLocalEffect(s32 id) {
+ // Bloodlust Bell 9025) 9020 comes off and stays off.
+ constexpr s32 BbscSignEffectIds[] = {9005, 9025};
+ 
++// Co-op 2026-11-29 (host): the bell icon on screen was gone after every death in the boss room
++// while the session was kept. The bells' own effects on the local player - Beckoning Bell search
++// 9000, the game's co-op host marker 9001, the Small Resonant / Sinister Bell signs 9005 / 9025 and
++// the Bell Maiden 9020 - are logged when they change, to see which one the death takes and never
++// gives back.
++constexpr s32 BbscBellWatchIds[] = {9000, 9001, 9005, 9025, 9020};
++
++void TickBbscBellEffects() {
++    static s64 last_ms = 0;
++    static int last = -1;
++    static size_t logged = 0;
++    const s64 now = SteadyNowMs();
++    if (image_base == 0 || now - last_ms < 1'000 || logged >= 200) {
++        return;
++    }
++    last_ms = now;
++    const u64 player = GetLocalPlayerCharacter();
++    if (!ReadablePointer(player, 0x410)) {
++        return;
++    }
++    int bits = 0;
++    std::string on;
++    for (size_t i = 0; i < std::size(BbscBellWatchIds); ++i) {
++        if (BbscLocalEffectIdActive(BbscBellWatchIds[i])) {
++            bits |= 1 << i;
++            on += fmt::format("{}{}", on.empty() ? "" : " ", BbscBellWatchIds[i]);
++        }
++    }
++    if (bits == last) {
++        return;
++    }
++    last = bits;
++    ++logged;
++    const bool alive = GetCharacterHp(player) > 0;
++    LOG_INFO(Debug, "BBSC bell effects: [{}] (session state {}, alive {}, boss fight {})",
++             on.empty() ? "none" : on, GetSessionState(), alive, BossFightActive());
++    BBSC_TIMELINE("BELL", "bell effects: [{}] (session state {}, alive {}, boss fight {})",
++                  on.empty() ? "none" : on, GetSessionState(), alive, BossFightActive());
++}
++
+ void TickBbscInvadable() {
+     static s64 last_ms = 0;
+     static size_t added = 0;
+@@ -14795,7 +15000,7 @@ void TickBbscInvadable() {
+     const bool alive = ReadablePointer(player, 0x410) && GetCharacterHp(player) > 0;
+     const bool global_ok = ReadablePointer(global, 0x1598);
+     const bool loading = global_ok && ReadValue<u8>(global, 0x08) != 0;
+-    const bool has = alive && BbscLocalEffectActive(bbsc_invadable_effect_rows);
++    const bool has = alive && BbscLocalEffectIdActive(static_cast<s32>(BbscInvadableEffectId));
+     s32 sign = 0;
+     for (const s32 id : BbscSignEffectIds) {
+         if (alive && BbscLocalEffectNode(id) != 0) {
+@@ -14854,17 +15059,17 @@ void TickBbscInvadable() {
+     if (added++ < 20) {
+         LOG_INFO(Debug, "BBSC invasions: world open to invaders (SpEffect {} added, session state {}, "
+                         "now on: {})",
+-                 BbscInvadableEffectId, state, BbscLocalEffectActive(bbsc_invadable_effect_rows));
++                 BbscInvadableEffectId, state, BbscLocalEffectIdActive(static_cast<s32>(BbscInvadableEffectId)));
+         BBSC_TIMELINE("INVASION", "invasions: world open to invaders (SpEffect {} added, session state {}, "
+                         "now on: {})",
+-                 BbscInvadableEffectId, state, BbscLocalEffectActive(bbsc_invadable_effect_rows));
++                 BbscInvadableEffectId, state, BbscLocalEffectIdActive(static_cast<s32>(BbscInvadableEffectId)));
+     }
+ }
+ 
+ void TickBbscHostBlank() {
+     static bool was = false;
+     const bool now = bbsc_duel_bell_ready && !bbsc_blank_effect_rows.empty() && GetSessionState() == 3 &&
+-                     BbscLocalEffectActive(bbsc_blank_effect_rows);
++                     BbscLocalEffectIdActive(BbscBlankEffectId);
+     // Test 2026-10-06 (host abady): with the session patches suspended here, the room timeout 10 s
+     // after the Blank (0x01789B60: hosting, alone, timer out -> CSMultiPlayMan::Stop) ran with the
+     // stage Stop sites back to vanilla, a StageTransition followed and the host landed on the title
+@@ -14937,7 +15142,7 @@ void TickBbscGuestBlank() {
+                       ReadValue<u32>(player, 0x490) == 3;
+     const bool effect = bbsc_duel_bell_ready.load(std::memory_order_acquire) &&
+                         !bbsc_blank_effect_rows.empty() &&
+-                        BbscLocalEffectActive(bbsc_blank_effect_rows);
++                        BbscLocalEffectIdActive(BbscBlankEffectId);
+     const bool using_blank = item || effect;
+     if (using_blank && !was_using && used_ms == 0) {
+         used_ms = now;
+@@ -15064,6 +15269,7 @@ void TickBbscPvp() {
+     TickBbscDuelBellGive();
+     TickBbscHostBlank();
+     TickBbscInvadable();
++    TickBbscBellEffects();
+     const s32 state = GetSessionState();
+     const s64 now = SteadyNowMs();
+     // The bell: one toggle per ring (the effect lasts 1 s).

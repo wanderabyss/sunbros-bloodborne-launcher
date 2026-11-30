@@ -186,7 +186,7 @@ else
     echo "can't join a host on BBSC's shadnet.exe), or set BB_PACKAGE_NO_COOP_SERVER=1" >&2
     exit 1
 fi
-# BBSC 0.0.2's bbsc.dll with this port's guest loading-screen fix, its patch and how it was built
+# BBSC 0.0.2's bbsc.dll with this port's co-op fixes, its patches and how it was built
 # (packaging/windows/bbsc/README.md). The launcher puts it over BBSC's own before every co-op
 # launch (launcher/bbport_coop.py apply_bbsc_fix).
 mkdir -p "$dest/bin/bbsc"

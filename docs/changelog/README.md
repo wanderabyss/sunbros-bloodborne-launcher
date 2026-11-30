@@ -1,5 +1,6 @@
 # Changelog
 
+- [4.4.6 — Co-op: a boss resets after a wipe, and scaling and bell checks start sooner](changelog-2026-11-29-4.4.6.md)
 - [4.4.5 — NG+7 world: every weapon hits twice as hard; no HP drain on the Sojin twin blades](changelog-2026-11-29-4.4.5.md)
 - [4.4.2 — Fix: a freeze while loading after lamp travel](changelog-2026-11-07-4.4.2.md)
 - [4.4.1 — Fixes from the 4.4.0 review](changelog-2026-11-06-4.4.1.md)
